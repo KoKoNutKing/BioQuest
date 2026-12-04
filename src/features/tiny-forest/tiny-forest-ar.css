@@ -1,0 +1,38 @@
+.tiny-forest-ar-view {
+  position: relative;
+  width: 100%;
+  height: min(62svh, 42rem);
+  min-height: 15rem;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: #182a1a;
+  color: #fff;
+}
+
+.tiny-forest-ar-fallback {
+  display: inline-block;
+  margin-inline-start: 0.5rem;
+  text-decoration: none;
+}
+
+.tiny-forest-camera-check {
+  display: block;
+  object-fit: cover;
+}
+
+.tiny-forest-camera-check[hidden] {
+  display: none;
+}
+
+.tiny-forest-ar-report {
+  margin-block: 1rem;
+}
+
+.tiny-forest-ar-report textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-block: 0.5rem;
+  padding: 0.5rem;
+  font: inherit;
+}

@@ -1,0 +1,158 @@
+[
+  {
+    "size": 513,
+    "name": "paved-garden.jpg",
+    "backend": "webgl",
+    "loadAndDecodeMs": 8963,
+    "inferenceMs": 22129,
+    "mask": [
+      513,
+      289
+    ],
+    "topClasses": [
+      [
+        5,
+        76984
+      ],
+      [
+        1,
+        27149
+      ],
+      [
+        3,
+        22793
+      ],
+      [
+        99,
+        9218
+      ],
+      [
+        30,
+        8697
+      ],
+      [
+        49,
+        3240
+      ]
+    ],
+    "plantCoverage": 0.5192604733671935,
+    "groundCoverage": 0.05866164835387199,
+    "nearby": true,
+    "habitat": "uncertain"
+  },
+  {
+    "size": 513,
+    "name": "pebble-garden.jpg",
+    "backend": "webgl",
+    "loadAndDecodeMs": 4771,
+    "inferenceMs": 2304,
+    "mask": [
+      385,
+      513
+    ],
+    "topClasses": [
+      [
+        5,
+        163583
+      ],
+      [
+        1,
+        27485
+      ],
+      [
+        49,
+        3871
+      ],
+      [
+        94,
+        874
+      ],
+      [
+        4,
+        615
+      ],
+      [
+        99,
+        599
+      ]
+    ],
+    "plantCoverage": 0.828247386142123,
+    "groundCoverage": 0.003220171641224273,
+    "nearby": false,
+    "habitat": "uncertain"
+  },
+  {
+    "size": 193,
+    "name": "paved-garden.jpg",
+    "backend": "webgl",
+    "loadAndDecodeMs": 3487,
+    "inferenceMs": 10861,
+    "mask": [
+      193,
+      109
+    ],
+    "topClasses": [
+      [
+        30,
+        16122
+      ],
+      [
+        49,
+        3810
+      ],
+      [
+        5,
+        1090
+      ],
+      [
+        28,
+        12
+      ],
+      [
+        3,
+        3
+      ]
+    ],
+    "plantCoverage": 0.05181347150259067,
+    "groundCoverage": 0.7663640252887769,
+    "nearby": true,
+    "habitat": "uncertain"
+  },
+  {
+    "size": 193,
+    "name": "pebble-garden.jpg",
+    "backend": "webgl",
+    "loadAndDecodeMs": 8952,
+    "inferenceMs": 2179,
+    "mask": [
+      145,
+      193
+    ],
+    "topClasses": [
+      [
+        30,
+        22978
+      ],
+      [
+        49,
+        4205
+      ],
+      [
+        1,
+        705
+      ],
+      [
+        28,
+        94
+      ],
+      [
+        3,
+        3
+      ]
+    ],
+    "plantCoverage": 0,
+    "groundCoverage": 0.821082722887261,
+    "nearby": false,
+    "habitat": "uncertain"
+  }
+]

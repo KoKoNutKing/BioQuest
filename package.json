@@ -14,11 +14,23 @@
   },
   "dependencies": {
     "@react-three/fiber": "^9.4.0",
+    "@zappar/zappar": "4.3.0",
+    "@zappar/zappar-react-three-fiber": "4.3.0",
+    "@zappar/zappar-threejs": "4.3.0",
+    "qrcode": "1.5.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "three": "^0.181.0"
   },
+  "overrides": {
+    "@zappar/zappar-react-three-fiber": {
+      "zustand": {
+        "use-sync-external-store": "1.7.0"
+      }
+    }
+  },
   "devDependencies": {
+    "@types/qrcode": "1.5.6",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@types/three": "^0.181.0",

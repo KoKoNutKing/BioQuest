@@ -1,8 +1,8 @@
 # BioQuest
 
-BioQuest là trò chơi giáo dục cho gian hàng khoa học, giúp học sinh tiểu học và THCS khám phá sinh vật qua mô hình 3D. Mục tiêu của MVP Core là hoàn thành một lượt tháo và lắp ráp sinh vật trong Creature Lab.
+BioQuest là trò chơi giáo dục cho gian hàng khoa học, giúp học sinh tiểu học và THCS khám phá sinh vật qua mô hình 3D. MVP Core triển khai bọ rùa trước, sau đó nghiệm thu cả bài bọ rùa và bài bướm trong Creature Lab. AR Explorer bắt đầu sau khi cả hai bài đạt nghiệm thu.
 
-Skeleton hiện có màn hình chọn khu vực, một bản xem trước bọ rùa 3D trong Tiny Forest và thao tác xoay, thu phóng. Blue Ocean đang chờ nội dung. Gameplay tháo và lắp ráp, mô hình GLB và AR Explorer nằm trong lộ trình triển khai.
+Ứng dụng hiện có màn hình chọn khu vực, bản xem trước 3D và nguyên mẫu kéo thả để lắp bọ rùa trong Tiny Forest. Luồng tháo bọ rùa, bài bướm và hai mô hình GLB thuộc phần việc Creature Lab. Blue Ocean dành cho đợt mở rộng khu vực.
 
 ## Chạy trên máy
 

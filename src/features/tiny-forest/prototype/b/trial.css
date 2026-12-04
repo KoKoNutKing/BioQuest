@@ -1,0 +1,19 @@
+:root { font: 16px/1.4 system-ui, sans-serif; color-scheme: dark; }
+body { margin: 0; background: #1b2922; color: #f2f6ef; }
+canvas.preview { position: fixed; inset: 0; width: 100%; height: 100%; }
+#controls {
+  position: fixed; z-index: 4; margin: max(0.5rem, env(safe-area-inset-top)) 0.5rem;
+  padding: 0.75rem; max-width: min(37rem, calc(100vw - 2.5rem));
+  border-radius: 0.65rem; background: #18241eee;
+}
+h1 { margin: 0 0 0.5rem; font-size: 1rem; }
+form, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.actions { margin-top: 0.35rem; }
+button, input { font: inherit; }
+input { width: 10rem; }
+button { min-height: 2.25rem; }
+p { margin: 0.45rem 0 0; }
+output { display: block; font: 0.78rem/1.4 ui-monospace, monospace; }
+#reticle { position: fixed; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%); text-shadow: 0 0 3px #000; }
+#pick { position: fixed; z-index: 3; inset: 0; border: 0; background: transparent; width: 100%; height: 100%; cursor: crosshair; }
+[hidden] { display: none !important; }

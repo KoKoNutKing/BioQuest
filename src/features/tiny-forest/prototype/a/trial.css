@@ -1,0 +1,22 @@
+.zappar-trial {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 0.75rem;
+  font-family: system-ui, sans-serif;
+}
+
+.zappar-trial [aria-current="page"] { font-weight: 700; }
+.zappar-trial button, .zappar-trial select { font: inherit; padding: 0.45rem; }
+.zappar-trial button { margin: 0 0.4rem; }
+.zappar-trial-view {
+  width: 100%;
+  height: 54dvh;
+  min-height: 240px;
+  margin: 0.75rem 0;
+  position: relative;
+  overflow: hidden;
+  background: #182219;
+}
+
+.zappar-trial-view canvas { cursor: crosshair; touch-action: manipulation; }
+.zappar-trial textarea { box-sizing: border-box; display: block; width: 100%; margin: 0.5rem 0; }

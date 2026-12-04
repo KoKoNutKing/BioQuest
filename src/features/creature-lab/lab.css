@@ -1,0 +1,11 @@
+.lab-stage {
+  margin: 0.6rem 0 0.35rem;
+  color: #456452;
+  font-weight: 650;
+}
+
+.lab-viewer {
+  background-color: #e8f1e3;
+  background-image: radial-gradient(#a9c2ad 0.8px, transparent 0.9px);
+  background-size: 16px 16px;
+}

@@ -5,3 +5,6 @@ dist/
 .env.local
 .env.*.local
 /debug.log
+/docs/nghiem-thu/bioquest-tiny-forest-ar-qr.png
+/docs/nghiem-thu/bioquest-webar-qr.png
+/src/features/tiny-forest/prototype/qr/

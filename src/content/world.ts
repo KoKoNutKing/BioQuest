@@ -1,15 +1,27 @@
 import world from './world.json';
 
+export type CreatureId = keyof typeof world.creatures;
+
 export type Creature = {
+  id: CreatureId;
   name: string;
-  preview: string;
+  modelPath: string;
+  habitat: string;
 };
 
 export type Area = {
   id: string;
   name: string;
   description: string;
-  creature: Creature | null;
+  creatures: readonly Creature[];
 };
 
-export const areas: readonly Area[] = world.areas;
+function creatureById(id: string): Creature {
+  if (id !== 'ladybug' && id !== 'butterfly') throw new Error(`Sinh vật chưa được khai báo: ${id}`);
+  return { id, ...world.creatures[id] };
+}
+
+export const areas: readonly Area[] = world.areas.map((area) => ({
+  ...area,
+  creatures: area.creatures.map(creatureById),
+}));

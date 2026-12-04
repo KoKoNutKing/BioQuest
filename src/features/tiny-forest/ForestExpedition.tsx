@@ -1,0 +1,232 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Area, Creature, CreatureId } from '../../content/world';
+import { isSavedDiscovery, recordForestFind, saveDiscovery } from './forestDiscoveries';
+import { createHunt } from './forestHunt';
+import { loadOnirix, OnirixSurface, type SurfaceError, type SurfacePhase } from './onirixSurface';
+import './forest-expedition.css';
+
+const configuredToken = import.meta.env.VITE_BIOQUEST_ONIRIX_TOKEN?.trim() ?? '';
+const seedSetting = import.meta.env.VITE_BIOQUEST_FOREST_TEST_SEED?.trim();
+const testSeed = seedSetting && /^\d{1,10}$/.test(seedSetting) ? Number(seedSetting) >>> 0 : undefined;
+const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
+const hints: Record<SurfacePhase, string> = {
+  opening: 'Đang mở camera sau và tải sinh vật…',
+  motion: 'Chọn Okay! trong hộp thoại Onirix, rồi cho phép Safari truy cập chuyển động.',
+  scanning: 'Hướng dấu ngắm xuống mặt đất gần chân. Lia nhẹ trên nền có chi tiết.',
+  acquiring: 'Đã tìm thấy nền. Giữ máy ổn định để khu rừng xuất hiện.',
+  tracking: 'Đi chậm và nhìn quanh. Khi thấy sinh vật, đến gần và giữ nó trong khung hình.',
+  recovering: 'Tạm mất dấu. Hướng máy về vùng vừa quét để tìm lại khu rừng.',
+};
+const errors: Record<SurfaceError, string> = {
+  permission: 'Safari chưa cấp quyền camera hoặc thiết bị thiếu camera sau. Kiểm tra quyền Camera rồi thử lại.',
+  sensors: 'Cần quyền chuyển động. Cho phép Safari truy cập cảm biến rồi mở lại camera.',
+  license: 'Onirix từ chối giấy phép. Kiểm tra token Engine SDK, tên miền và hạn mức của dự án thử.',
+  domain: 'Onirix từ chối tên miền hoặc địa chỉ HTTPS này. Kiểm tra quyền của host trong dự án Onirix thử.',
+  interrupted: 'Camera bị gián đoạn. Quét lại để tiếp tục. Vị trí sinh vật có thể đổi, các khám phá trong lượt vẫn được giữ.',
+  startup: 'Camera hoặc mô hình tải quá lâu. Kiểm tra kết nối rồi thử lại.',
+  unavailable: 'Chưa mở được Onirix hoặc mô hình 3D. Kiểm tra kết nối và thử lại trong Safari.',
+};
+const feedback: Record<CreatureId, string> = {
+  ladybug: 'Đã khám phá bọ rùa! Hai cánh cứng che đôi cánh bay bên dưới.',
+  butterfly: 'Đã khám phá bướm! Bướm dùng vòi dài để hút mật hoa.',
+};
+
+type Props = { area: Area; onBack: () => void; onSelect: (creature: Creature) => void };
+type Metrics = NonNullable<ReturnType<OnirixSurface['metrics']>> & { reason: string };
+
+export default function ForestExpedition({ area, onBack, onSelect }: Props) {
+  const [sdk, setSdk] = useState<Awaited<ReturnType<typeof loadOnirix>>>();
+  const [sdkLoading, setSdkLoading] = useState(Boolean(configuredToken));
+  const [phase, setPhase] = useState<SurfacePhase>();
+  const [problem, setProblem] = useState('');
+  const [closing, setClosing] = useState(false);
+  const [finds, setFinds] = useState<CreatureId[]>([]);
+  const [metrics, setMetrics] = useState<Metrics[]>([]);
+  const [storageIssue, setStorageIssue] = useState(false);
+  const [showHint, setShowHint] = useState(false);
+  const [slowScan, setSlowScan] = useState(false);
+  const [announcements, setAnnouncements] = useState<CreatureId[]>([]);
+  const [finished, setFinished] = useState(false);
+  const [seed, setSeed] = useState(() => testSeed ?? randomSeed());
+  const layout = useMemo(() => createHunt(seed), [seed]);
+  const active = useRef<OnirixSurface>(null);
+  const discoveries = useRef(new Set<CreatureId>());
+  const mounted = useRef(false);
+  const debug = import.meta.env.DEV || new URLSearchParams(window.location.search).get('dev') === '1';
+  const announcement = announcements[0];
+
+  useEffect(() => {
+    mounted.current = true;
+    if (configuredToken) prepareSdk();
+    return () => {
+      mounted.current = false;
+      void active.current?.close();
+      active.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!announcement) return;
+    const timeout = window.setTimeout(() => setAnnouncements((items) => items.slice(1)), 3300);
+    return () => window.clearTimeout(timeout);
+  }, [announcement]);
+
+  useEffect(() => {
+    if (phase !== 'scanning') return;
+    const timeout = window.setTimeout(() => setSlowScan(true), 6000);
+    return () => window.clearTimeout(timeout);
+  }, [phase]);
+
+  function stop(message = '', reason = 'Người chơi kết thúc') {
+    const session = active.current;
+    active.current = null;
+    setPhase(undefined);
+    setShowHint(false);
+    setSlowScan(false);
+    setAnnouncements([]);
+    setProblem(message);
+    if (!session) return;
+    const sample = session.metrics();
+    if (sample && debug) setMetrics((previous) => [...previous, { ...sample, reason }]);
+    setClosing(true);
+    void session.close().then((released) => {
+      if (!mounted.current) return;
+      setClosing(false);
+      if (!released) setProblem('Safari chưa xác nhận đóng camera. Tải lại trang nếu camera vẫn đang bật.');
+    });
+  }
+
+  function prepareSdk() {
+    setSdkLoading(true);
+    setProblem('');
+    void loadOnirix().then(
+      (constructor) => { if (mounted.current) setSdk(() => constructor); },
+      () => { if (mounted.current) setProblem('Chưa tải được Onirix Engine. Kiểm tra kết nối và thử lại.'); },
+    ).finally(() => { if (mounted.current) setSdkLoading(false); });
+  }
+
+  function open() {
+    if (active.current || closing || sdkLoading) return;
+    setProblem('');
+    if (!configuredToken) return;
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      setProblem('Mở trang qua HTTPS được iPhone tin cậy để dùng camera.');
+      return;
+    }
+    if (!sdk) {
+      prepareSdk();
+      return;
+    }
+    const session = OnirixSurface.open(sdk, configuredToken, layout, discoveries.current, {
+      phase: setPhase,
+      encounter: discover,
+      error: (reason) => stop(errors[reason], reason),
+    });
+    if (!session) {
+      setProblem('Phiên camera trước đang đóng. Chờ một chút rồi mở lại.');
+      return;
+    }
+    active.current = session;
+    setPhase('opening');
+  }
+
+  function discover(species: CreatureId) {
+    if (!recordForestFind(discoveries.current, species)) return;
+    setFinds((previous) => [...previous, species]);
+    setAnnouncements((previous) => [...previous, species]);
+  }
+
+  function finish() {
+    const saved = [...discoveries.current].map(saveDiscovery);
+    if (saved.includes(false)) setStorageIssue(true);
+    setFinished(true);
+    stop();
+  }
+
+  function replay() {
+    if (closing) return;
+    discoveries.current.clear();
+    const next = randomSeed();
+    const newSeed = testSeed ?? (next === seed ? (seed + 1) >>> 0 : next);
+    setSeed(newSeed);
+    setFinished(false);
+    setFinds([]);
+    setMetrics([]);
+    setStorageIssue(false);
+    setAnnouncements([]);
+    setProblem('');
+  }
+
+  const returnButton = <button type="button" className="back-button" onClick={() => { stop(); onBack(); }}>Về bản đồ khám phá</button>;
+
+  if (phase) return (
+    <section className="forest-camera" aria-label="Tiny Forest AR">
+      {phase === 'scanning' && <span className="forest-reticle" aria-hidden="true" />}
+      <div className="forest-camera-top">
+        <h1>Tiny Forest AR</h1>
+        <p>{phase === 'scanning' && slowScan
+          ? 'Chưa chốt được nền. Thử hướng vào đường ron hoặc vùng có họa tiết, rồi giữ dấu ngắm ở đó một lát.'
+          : hints[phase]}</p>
+      </div>
+      {phase === 'tracking' && announcement && <p className="forest-achievement" role="status">{feedback[announcement]}</p>}
+      <div className="forest-camera-controls">
+        {phase === 'tracking' && showHint && <p className="forest-hint">Thử nhìn gần những lá thấp để thấy bọ rùa, hoặc tìm bướm quanh các cụm hoa.</p>}
+        {phase === 'tracking' && <button className="back-button" aria-expanded={showHint} onClick={() => setShowHint(!showHint)}>Gợi ý</button>}
+        {phase === 'recovering' && <button className="back-button" onClick={() => stop(
+          'Quét lại để tiếp tục. Vị trí sinh vật có thể đổi, các khám phá trong lượt vẫn được giữ.', 'Quét lại sau khi mất tracking',
+        )}>Quét lại</button>}
+        <button className="back-button" onClick={finish}>Kết thúc lượt dạo</button>
+      </div>
+    </section>
+  );
+
+  return (
+    <section className="forest-expedition" aria-labelledby="expedition-title">
+      {returnButton}
+      <h1 id="expedition-title">{finished ? 'Kết quả lượt dạo' : 'Tiny Forest AR'}</h1>
+      {finished ? <p role="status">{finds.length ? `Bạn đã gặp ${finds.length} loài trong lượt này.` : 'Bạn chưa gặp loài nào trong lượt này.'}</p> : (
+        <>
+          <p>Chọn một khoảng nền phẳng, thoáng và có chi tiết. Quét nhẹ để mở khu rừng, rồi đi dạo tìm bọ rùa và bướm.</p>
+          {!configuredToken && <p role="status">Bản thử chưa cấu hình token Onirix Engine SDK trên máy phục vụ.</p>}
+          <button type="button" className="action-button" onClick={open} disabled={!configuredToken || closing || sdkLoading}>
+            {closing ? 'Đang đóng camera…' : sdkLoading ? 'Đang tải Onirix…' : sdk || !configuredToken ? 'Mở camera' : 'Tải lại Onirix'}
+          </button>
+          {finds.length > 0 && <button className="back-button" onClick={finish}>Kết thúc lượt dạo</button>}
+        </>
+      )}
+      {problem && <p role="status">{problem}</p>}
+      <ul className="forest-discoveries">
+        {area.creatures.map((creature) => (
+          <li key={creature.id}>
+            <strong>{creature.name}</strong>
+            <span>{finds.includes(creature.id) ? 'Đã gặp trong lượt này' : 'Chưa gặp trong lượt này'}</span>
+            <span>{isSavedDiscovery(creature.id) ? 'Đã lưu trên thiết bị' : 'Chưa lưu trên thiết bị'}</span>
+            {finished && finds.includes(creature.id) &&
+              <button className="back-button" onClick={() => onSelect(creature)}>Xem {creature.name.toLowerCase()} trong Creature Lab</button>}
+          </li>
+        ))}
+      </ul>
+      {storageIssue && <p role="status">Safari chưa lưu được một hoặc nhiều khám phá trên thiết bị.</p>}
+      {finished && <button className="action-button" disabled={closing} onClick={replay}>Chơi lại</button>}
+      {metrics.length > 0 && (
+        <details className="forest-measurements">
+          <summary>Số đo phiên camera</summary>
+          <ol>{metrics.map((sample, index) => (
+            <li key={index}>
+              {sample.firstVisibleMs === undefined
+                ? 'Sinh vật chưa xuất hiện'
+                : `Mở camera → hiện sinh vật ${sample.firstVisibleMs} ms · quét → hiện ${sample.scanMs} ms`}
+              {' · '}mất tracking {sample.trackingLosses} · mất pose {sample.poseGaps} · pose trở lại {sample.poseResumptions}
+              {' · '}nhảy pose bị chặn {sample.poseJumps}
+              {' · '}mẫu mặt đất {sample.floorHits} · {sample.floorLocked ? 'đã chốt nền' : 'chưa chốt nền'}
+              {' · '}khung đủ điều kiện gặp {sample.eligibleEncounterFrames}
+              {' · '}khoảng ngắt pose dài nhất {sample.maxPoseGapMs} ms · dừng ở {sample.phase}
+              {' · '}{sample.reason}
+              {sample.frameP95Ms !== undefined && ` · khoảng cách khung hình P95 ${sample.frameP95Ms} ms`}
+            </li>
+          ))}</ol>
+        </details>
+      )}
+    </section>
+  );
+}

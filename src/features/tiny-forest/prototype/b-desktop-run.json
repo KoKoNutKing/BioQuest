@@ -1,0 +1,19 @@
+{
+  "mode": "desktop-scripted",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "cameraFirstCallbackFromTapMs": 51.10000000009313,
+  "firstVisibleFromTapMs": 314.4000000000924,
+  "firstVisibleFromFirstCallbackMs": 263.2999999999993,
+  "frames": 3050,
+  "meanCallbackFps": 131.9947704269375,
+  "p95CallbackIntervalMs": 13.80000000000291,
+  "appPoseGaps": 1,
+  "appPoseResumptions": 1,
+  "rejectedPoseMessages": 0,
+  "markedJumpMs": [],
+  "referenceOffsets": [],
+  "viewportCssPixels": {
+    "width": 1280,
+    "height": 720
+  }
+}

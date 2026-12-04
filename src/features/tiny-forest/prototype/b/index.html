@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>BioQuest B · Onirix SLAM</title>
+    <link rel="stylesheet" href="./trial.css">
+  </head>
+  <body>
+    <main id="controls">
+      <h1>BioQuest B · Onirix SLAM</h1>
+      <form id="start-form">
+        <label for="token" hidden>Token SDK dự án Onirix</label>
+        <input id="token" type="password" autocomplete="off" spellcheck="false" hidden disabled>
+        <button id="launch" type="submit">Tải SDK</button>
+      </form>
+      <div class="actions">
+        <button id="preview" type="button">Xem cảnh mô phỏng</button>
+        <button id="stop" type="button" hidden>Dừng lượt</button>
+        <button id="mark" type="button" hidden>Chấm mốc tự nhiên</button>
+        <button id="jump" type="button" hidden>Ghi nhảy vị trí</button>
+        <button id="export" type="button" hidden>Tải số đo JSON</button>
+      </div>
+      <p id="status" role="status">Thử nghiệm camera sau trên Safari iPhone qua HTTPS. Bản mô phỏng dùng pose định sẵn.</p>
+      <output id="metrics" hidden></output>
+    </main>
+    <div id="reticle" aria-hidden="true" hidden>+</div>
+    <button id="pick" type="button" aria-label="Chọn mốc tự nhiên trong khung camera" hidden></button>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

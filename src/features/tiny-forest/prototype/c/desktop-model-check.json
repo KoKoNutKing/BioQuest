@@ -1,0 +1,48 @@
+{
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "networkFailures": [],
+  "output": [
+    {
+      "name": "pebble-garden.jpg",
+      "backend": "webgl",
+      "loadAndDecodeMs": 7177,
+      "inferenceMs": 22579,
+      "mask": [
+        145,
+        193
+      ],
+      "plantCoverage": 0,
+      "groundCoverage": 0,
+      "nearby": false,
+      "habitat": "uncertain"
+    },
+    {
+      "name": "paved-garden.jpg",
+      "backend": "webgl",
+      "loadAndDecodeMs": 219,
+      "inferenceMs": 1503,
+      "mask": [
+        193,
+        109
+      ],
+      "plantCoverage": 0,
+      "groundCoverage": 0,
+      "nearby": false,
+      "habitat": "uncertain"
+    },
+    {
+      "name": "pebble-garden.jpg",
+      "backend": "webgl",
+      "loadAndDecodeMs": 787,
+      "inferenceMs": 875,
+      "mask": [
+        145,
+        193
+      ],
+      "plantCoverage": 0,
+      "groundCoverage": 0,
+      "nearby": false,
+      "habitat": "uncertain"
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+.forest-expedition h1 { margin-block: 1.25rem 0.65rem; }
+.forest-expedition button, .forest-camera button { min-height: 44px; }
+.forest-discoveries {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0;
+  list-style: none;
+}
+.forest-discoveries li {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid #a4c3a6;
+  border-radius: 0.75rem;
+  background: #e0efda;
+}
+.forest-measurements { margin-top: 1rem; }
+
+.forest-camera-feed { z-index: 1 !important; }
+.forest-camera-render { z-index: 2; }
+.shell:has(.forest-camera) > .brand { visibility: hidden; }
+#ox-permissions-dialog { width: min(20rem, calc(100% - 6rem)) !important; }
+
+.forest-camera {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  pointer-events: none;
+  color: #fff;
+  touch-action: none;
+}
+.forest-camera-top, .forest-camera-controls { position: absolute; }
+.forest-camera-top {
+  inset: max(0.75rem, env(safe-area-inset-top)) 0.75rem auto;
+  width: fit-content;
+  max-width: 34rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: 0.75rem;
+  background: #192b22ed;
+}
+.forest-camera-top h1 { margin: 0; font-size: 1.1rem; }
+.forest-camera-top p { margin: 0.25rem 0 0; font-size: 0.94rem; }
+.forest-camera-controls {
+  inset: auto 0.75rem max(0.75rem, env(safe-area-inset-bottom)) 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+  color: #172e24;
+}
+.forest-camera-controls button { pointer-events: auto; }
+.forest-hint {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: 0.65rem;
+  background: #f3f6ed;
+}
+.forest-achievement {
+  position: absolute;
+  inset: auto 0.75rem calc(max(0.75rem, env(safe-area-inset-bottom)) + 6.5rem);
+  width: fit-content;
+  max-width: 24rem;
+  margin: 0 auto;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid #cde4aa;
+  border-radius: 0.75rem;
+  background: #243b25f2;
+  color: #f4ffe6;
+}
+.forest-reticle {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 1.5rem;
+  height: 1.5rem;
+  transform: translate(-50%, -50%);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #192b228c;
+}

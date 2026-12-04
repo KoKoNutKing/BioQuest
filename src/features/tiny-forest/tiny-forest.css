@@ -1,0 +1,74 @@
+.forest-heading {
+  margin-block: 1.75rem 1rem;
+}
+
+.forest-heading h1 {
+  color: #203d2b;
+  font-family: Georgia, serif;
+  font-size: clamp(2.75rem, 8vw, 5.25rem);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  margin-bottom: 0.5rem;
+}
+
+.forest-heading p {
+  margin: 0;
+  color: #46634c;
+}
+
+.forest-scene {
+  height: clamp(15rem, 54vw, 30rem);
+  overflow: hidden;
+  border: 1px solid #98ad81;
+  border-radius: 1rem;
+  background: #bdd8a7;
+}
+
+.forest-fallback {
+  padding: 1rem;
+}
+
+.forest-stations {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.forest-station {
+  display: grid;
+  gap: 0.4rem;
+  width: 100%;
+  height: 100%;
+  padding: 1rem 1.25rem;
+  border: 1px solid #b2c3a1;
+  border-radius: 0.85rem;
+  background: #e8efd9;
+  text-align: left;
+}
+
+.forest-stations li:nth-child(2) .forest-station {
+  background: #ede7f1;
+  border-color: #c7b6d1;
+}
+
+.forest-station:hover {
+  border-color: currentColor;
+}
+
+.forest-station-name {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.forest-station strong {
+  margin-top: 0.25rem;
+  color: #24563c;
+}
+.forest-mission-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+}

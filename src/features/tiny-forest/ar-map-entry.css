@@ -1,0 +1,31 @@
+.forest-ar-entry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.forest-ar-direct {
+  text-decoration: none;
+}
+
+.forest-ar-dialog {
+  width: min(27rem, calc(100% - 2rem));
+  padding: 1.5rem;
+  border: 1px solid #6c8b63;
+  border-radius: 1rem;
+  background: #f7fbf3;
+  color: #223823;
+  text-align: center;
+}
+
+.forest-ar-dialog::backdrop {
+  background: rgb(13 28 17 / 60%);
+}
+
+.forest-ar-dialog img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.75rem auto;
+}

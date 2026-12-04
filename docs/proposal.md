@@ -2,8 +2,8 @@
 ## Interactive Creature Discovery World
 **Project Proposal — Gian hàng khám phá sinh vật tương tác 3D & AR**
 
-**Phiên bản:** 1.1  
-**Ngày:** 23/11/2026  
+**Phiên bản:** 1.2\
+**Ngày:** 26/11/2026\
 **Đối tượng:** Học sinh Tiểu học và THCS
 
 ---
@@ -17,7 +17,7 @@ Trò chơi được tổ chức dưới dạng bản đồ gồm nhiều khu v�
 Hai chế độ trải nghiệm được định hướng phát triển:
 
 - **Creature Lab:** Quan sát, tháo rời và lắp ráp mô hình sinh vật 3D.
-- **AR Explorer:** Dùng điện thoại để tìm kiếm và tương tác với sinh vật ảo trong môi trường thực.
+- **AR Explorer:** Đặt một cảnh 3D lên sàn qua camera iPhone rồi chạm để khám phá sinh vật.
 
 BioQuest hướng tới việc biến kiến thức sinh học thành trải nghiệm khám phá trực quan, thú vị và dễ tiếp cận.
 
@@ -58,14 +58,14 @@ Mỗi khu vực có:
 
 Các khu vực định hướng gồm:
 
-1. **Tiny Forest:** Côn trùng và động vật nhỏ.
-2. **Blue Ocean:** Sinh vật thủy sinh.
+1. **Tiny Forest:** Góc vườn nhìn từ tầm côn trùng, với bọ rùa ở điểm khám phá chiếc lá và bướm ở điểm khám phá bông hoa.
+2. **Blue Ocean:** Sinh vật thủy sinh, bắt đầu với cua trong đợt mở rộng khu vực.
 3. **Micro World:** Thế giới vi sinh vật.
 4. **Prehistoric World:** Sinh vật tiền sử.
 
 ### 3.2. Creature Lab — Phòng thí nghiệm sinh vật
 
-Chế độ chơi chính của MVP.
+Chế độ chơi chính của MVP, với hai bài trong Tiny Forest. Làm bài bọ rùa trước, sau đó làm bài bướm theo cùng luồng.
 
 **Deconstruction — Tháo rời**
 
@@ -83,18 +83,9 @@ Cơ chế Snap-to-Position hỗ trợ tự động đặt bộ phận vào đún
 
 ### 3.3. AR Explorer — Khám phá bằng thực tế tăng cường
 
-Đây là chế độ mở rộng được ưu tiên sau khi hoàn thành gameplay 3D cốt lõi.
+Triển khai bản AR đầu tiên sau khi nghiệm thu cả bài bọ rùa và bài bướm trong Creature Lab. Người chơi dùng điện thoại do BTC chuẩn bị và thực hiện mỗi lượt trong phạm vi gian hàng.
 
-Quy trình trải nghiệm:
-
-1. Chọn khu vực trên World Map.
-2. Quét QR để truy cập trang WebAR.
-3. Cho phép website sử dụng camera điện thoại.
-4. Hướng camera vào hình ảnh mốc.
-5. Quan sát sinh vật 3D xuất hiện trong môi trường thực.
-6. Tương tác với sinh vật và hoàn thành nhiệm vụ.
-
-Công nghệ dự kiến là Image Tracking AR. Mã QR dùng để mở website, còn ảnh mốc dùng để định vị sinh vật ảo.
+Quét QR hoặc bấm **Mở Tiny Forest AR** từ bản đồ 3D để vào Safari. Trong mẫu đầu tiên, hướng camera xuống vùng sàn trước mặt và bấm **Bắt đầu AR**. Lá và bọ rùa tự xuất hiện theo góc camera ban đầu. Zappar Instant World Tracking giữ neo trong lượt. Sau khi mẫu đạt ngưỡng thử neo trên iPhone demo, mở rộng cảnh lên cả bọ rùa và bướm trong cùng lượt. [Checklist tại gian hàng BTC](mvp.md#ar-explorer-tại-gian-hàng-btc)
 
 ### 3.4. Discovery Collection — Bộ sưu tập khám phá
 
@@ -113,7 +104,7 @@ Có thể mở rộng bằng điểm thưởng, huy hiệu và trạng thái m�
 5. **Result:** Nhận kết quả và thông tin sinh vật.
 6. **Continue / Restart:** Tiếp tục khám phá hoặc bắt đầu lượt mới.
 
-Trong MVP cốt lõi, luồng bắt buộc kết thúc khi người chơi hoàn thành thao tác tháo/lắp sinh vật. Màn hình kết quả và cơ chế reset tự động thuộc nhóm Should Have.
+Trong MVP cốt lõi, luồng bắt buộc kết thúc khi người chơi hoàn thành thao tác tháo/lắp sinh vật. Màn hình kết quả và nút **Chơi lại** thuộc nhóm Should Have.
 
 ---
 
@@ -121,11 +112,11 @@ Trong MVP cốt lõi, luồng bắt buộc kết thúc khi người chơi hoàn 
 
 ### 5.1. MVP Core — Phạm vi bắt buộc
 
-MVP phải chứng minh được khả năng khám phá và tương tác với sinh vật 3D thông qua một bản đồ.
+MVP phải cho phép khám phá, tháo và lắp hoàn chỉnh cả bọ rùa và bướm trong Creature Lab.
 
 Các thành phần cốt lõi:
 
-- Bản đồ cho phép chọn khu vực.
+- Bản đồ cho phép vào Tiny Forest và chọn một trong hai sinh vật.
 - Hiển thị mô hình sinh vật 3D.
 - Xoay và quan sát mô hình.
 - Tháo rời các bộ phận.
@@ -136,43 +127,38 @@ Các thành phần cốt lõi:
 
 Các chức năng nên triển khai nếu thời gian và nguồn lực cho phép:
 
-- QR dẫn tới trang WebAR.
-- Image Tracking AR.
-- Nhiệm vụ khám phá AR.
-- Kết quả và reset tự động.
+- QR mở Tiny Forest trên trình duyệt điện thoại BTC.
+- Thử neo bằng mẫu lá và bọ rùa, sau đó dùng cùng neo cho cả hai sinh vật khi mẫu đạt nghiệm thu.
+- Hiển thị kết quả và cho phép chơi lại trên điện thoại.
 - Điểm thưởng, huy hiệu.
 - Đồng bộ tiến độ giữa thiết bị.
 - Bộ sưu tập khám phá và mở khóa khu vực.
 
 ### 5.3. Cấu hình nội dung mục tiêu
 
-| Hạng mục | Số lượng dự kiến |
-|---|---|
-| Khu vực | 2 |
-| Sinh vật | 3 |
-| Chế độ chơi định hướng | 2 |
-
-Các sinh vật đề xuất gồm bọ rùa, bướm và cua.
-
-Đây là mục tiêu nội dung của bản trải nghiệm mở rộng, không phải yêu cầu cứng của MVP Core. Để nghiệm thu phần cốt lõi, tối thiểu cần một mô hình sinh vật 3D có thể tháo và lắp hoàn chỉnh.
+| Giai đoạn | Khu vực và sinh vật | Chế độ |
+|---|---|---|
+| MVP Core | Tiny Forest với bọ rùa và bướm | Creature Lab |
+| MVP Extended | Tiny Forest với cùng hai sinh vật | Thêm AR Explorer sau nghiệm thu Core |
+| Mở rộng khu vực | Blue Ocean với cua | Xác định bài chơi khi mở khu vực |
 
 ### 5.4. Functional Requirements
 
 | ID | Chức năng | Priority |
 |---|---|---|
-| F01 | Hiển thị bản đồ và lựa chọn khu vực | **Must Have** |
+| F01 | Hiển thị bản đồ, cho vào Tiny Forest và chọn bọ rùa hoặc bướm | **Must Have** |
 | F02 | Hiển thị và xoay mô hình sinh vật 3D | **Must Have** |
 | F03 | Tách các bộ phận của sinh vật | **Must Have** |
 | F04 | Kéo thả và lắp ráp bộ phận | **Must Have** |
-| F05 | Quét QR để mở trang WebAR | Should Have |
-| F06 | Nhận diện ảnh mốc và hiển thị sinh vật AR | Should Have |
-| F07 | Thực hiện ít nhất một nhiệm vụ AR | Should Have |
+| F05 | Quét QR một lần để mở Tiny Forest trong trình duyệt | Should Have |
+| F06 | Đặt mẫu lá và bọ rùa với Zappar Instant World Tracking | Should Have |
+| F07 | Sau khi mẫu đạt thử neo, đặt cả khu rừng và chạm từng sinh vật để khám phá | Should Have |
 | F08 | Hiển thị kết quả và khởi động lại lượt chơi | Should Have |
 | F09 | Hệ thống điểm thưởng và huy hiệu | Should Have |
 | F10 | Đồng bộ tiến độ AR về màn hình laptop | Should Have |
 | F11 | Mở khóa khu vực và bộ sưu tập nâng cao | Should Have |
 
-**Nguyên tắc ưu tiên:** Phải hoàn thành F01–F04 trước khi dành nguồn lực đáng kể cho các chức năng F05–F11.
+**Nguyên tắc ưu tiên** — Nghiệm thu F01–F04 cho cả bọ rùa và bướm trước khi bắt đầu AR Explorer.
 
 Các chức năng Should Have có thể được triển khai theo từng đợt. Việc chưa hoàn thành chúng không đồng nghĩa MVP Core thất bại.
 
@@ -193,12 +179,12 @@ Các chức năng Should Have có thể được triển khai theo từng đợt
 
 | ID | Tiêu chí bắt buộc |
 |---|---|
-| AC01 | Người chơi truy cập bản đồ và chọn được khu vực |
+| AC01 | Người chơi truy cập bản đồ, chọn Tiny Forest và mở được bài Creature Lab của từng sinh vật |
 | AC02 | Mô hình sinh vật 3D hiển thị và có thể xoay |
-| AC03 | Người chơi thực hiện thao tác tháo rời bộ phận |
-| AC04 | Người chơi kéo thả và lắp ráp bộ phận về vị trí đúng |
+| AC03 | Người chơi tháo được cả ba cụm của sinh vật đang chơi |
+| AC04 | Người chơi lắp được cả ba cụm về đúng vị trí. Cụm thả sai vị trí vẫn chưa được tính là đã lắp |
 
-MVP Core được nghiệm thu khi cả bốn tiêu chí này đều đạt trong quá trình kiểm thử.
+MVP Core được nghiệm thu khi **cả bọ rùa và bướm** đều đạt AC01–AC04. Xem [các bước kiểm thử Creature Lab](mvp.md#nghiệm-thu-creature-lab).
 
 ### 6.2. Tiêu chí mở rộng
 
@@ -206,15 +192,17 @@ Các tiêu chí sau được kiểm tra khi triển khai tính năng Should Have
 
 | ID | Tiêu chí |
 |---|---|
-| AC05 | Quét QR và mở WebAR trên thiết bị thử nghiệm |
-| AC06 | Nhận diện hình ảnh mốc và hiển thị sinh vật 3D bám theo |
-| AC07 | Hoàn thành một nhiệm vụ AR |
-| AC08 | Hiển thị kết quả và khởi động lượt mới |
+| AC05 | Quét QR và mở Tiny Forest AR trong Safari trên iPhone BTC. Có đường vào Tiny Forest 3D. |
+| AC06 | Mẫu lá và bọ rùa đạt ít nhất 4/5 lượt thử neo theo checklist gian hàng. |
+| AC07 | Sau khi đạt AC06, hai lượt liên tiếp của cảnh đầy đủ đều đi từ `0/2` đến `2/2`. |
+| AC08 | Cảnh đầy đủ ghi mỗi sinh vật một lần, giữ phát hiện khi đặt lại và xóa tiến độ khi **Chơi lại**. |
 | AC09 | Hiển thị điểm thưởng hoặc huy hiệu |
 | AC10 | Đồng bộ tiến độ từ điện thoại về laptop |
 | AC11 | Ghi nhận bộ sưu tập và trạng thái mở khóa |
 
-### 6.3. Trạng thái kiểm chứng hiện tại
+Ghi kết quả từng lượt neo theo [checklist tại gian hàng BTC](mvp.md#checklist-5-lượt-thử-neo).
+
+### 6.3. Checklist lịch sử
 
 Theo checklist đã cung cấp:
 
@@ -233,12 +221,14 @@ Không nên dùng tỷ lệ 3/6 này làm tỷ lệ nghiệm thu của MVP Core 
 |---|---|
 | Frontend | React + TypeScript + Vite |
 | 3D Engine | Three.js / React Three Fiber |
-| WebAR | MindAR + Three.js |
-| Modeling | Blender |
-| Model Format | GLB |
+| WebAR | Zappar Universal AR + React Three Fiber |
+| Modeling | Tự dựng low-poly trong Blender cho bọ rùa và bướm |
+| Model Format | Một GLB cho mỗi sinh vật, dùng chung giữa Creature Lab và AR Explorer |
 | Game Configuration | JSON |
 | Hosting | Static Hosting qua HTTPS |
 | Realtime | WebSocket nếu triển khai F10 |
+
+Xem [brief tự dựng và cấu trúc cụm tháo/lắp](../public/models/README.md).
 
 ### Kiến trúc module
 
@@ -252,7 +242,7 @@ Hiển thị sinh vật, xử lý tháo/lắp và kiểm tra tương tác.
 
 **AR Explorer Module**
 
-Xử lý camera, nhận diện ảnh mốc và tương tác AR.
+Mở camera khi người chơi yêu cầu, căn và khóa neo theo điểm đặt trên sàn, rồi ghi nhận tương tác với sinh vật trong lượt.
 
 **Game Progress Module**
 
@@ -277,13 +267,13 @@ Khó khăn chính nằm ở:
 - Thiết kế mô hình 3D gồm các bộ phận độc lập.
 - Xây dựng thao tác tháo/lắp dễ sử dụng.
 - Duy trì hiệu năng trên thiết bị.
-- Đảm bảo WebAR tương thích với điện thoại người chơi khi triển khai mở rộng.
+- Kiểm tra camera, hiệu năng và độ ổn định của neo trên iPhone demo trong điều kiện gian hàng.
 
 ### Khả thi vận hành
 
 Gian hàng cần laptop, màn hình trình chiếu và thiết bị điều khiển.
 
-Nếu triển khai AR, cần thêm hình ảnh mốc, kết nối mạng và thiết bị điện thoại dự phòng.
+Để triển khai AR, chuẩn bị QR, dấu căn trên sàn, kết nối mạng và iPhone do BTC bố trí. Kiểm tra độ ổn định của neo dưới ánh sáng thực tế.
 
 ### Khả thi kinh tế
 
@@ -297,11 +287,11 @@ MVP Core không phụ thuộc vào phần cứng IoT hoặc dịch vụ backend 
 
 | Phase | Công việc | Kết quả |
 |---|---|---|
-| 1 — Core Foundation | World Map và 3D viewer | F01–F02 |
-| 2 — Creature Gameplay | Tháo/lắp mô hình, kiểm tra vị trí | F03–F04 |
-| 3 — Core Validation | Kiểm thử gameplay và hiệu năng | Nghiệm thu MVP Core |
-| 4 — WebAR Extension | QR, Image Tracking và tương tác AR | F05–F07 |
-| 5 — Experience Enhancement | Kết quả, phần thưởng, đồng bộ và bộ sưu tập | F08–F11 |
+| 1 — Core Foundation | World Map và 3D viewer, bắt đầu với bọ rùa | Mở và quan sát bọ rùa trong Lab |
+| 2 — Creature Gameplay | Hoàn chỉnh tháo/lắp bọ rùa, rồi áp dụng cho bướm | F01–F04 cho cả hai sinh vật |
+| 3 — Core Validation | Kiểm thử gameplay và hiệu năng của cả hai bài | Nghiệm thu bọ rùa và bướm trong Creature Lab |
+| 4 — WebAR Extension | Thử mẫu một lá từ QR. Sau khi đạt 4/5 lượt thử neo, dựng cảnh hai sinh vật và nghiệm thu chơi lại | F05–F08 |
+| 5 — Experience Enhancement | Phần thưởng, đồng bộ và bộ sưu tập | F09–F11 |
 | 6 — Booth Deployment | Kiểm thử cùng học sinh, tối ưu và chuẩn bị gian hàng | Bản triển khai sự kiện |
 
 **Ưu tiên:** Phase 1–3 bắt buộc. Phase 4–5 triển khai theo thời gian và nguồn lực. Phase 6 áp dụng cho phạm vi tính năng thực tế được chọn đưa vào gian hàng.
@@ -330,6 +320,7 @@ Sau khi sản phẩm đã có gameplay 3D ổn định, BioQuest có thể phát
 - Bổ sung khu vực và sinh vật.
 - Tạo nhiều dạng nhiệm vụ tương tác.
 - Hoàn thiện AR Explorer với các trạm khám phá.
+- Thêm tương tác chạm để sinh vật chạy đi.
 - Thêm hệ thống huy hiệu và bộ sưu tập.
 - Đồng bộ tiến độ giữa điện thoại và máy tính.
 - Kết nối robot hoặc xe thám hiểm IoT.

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BioQuest – Kiểm duyệt AR</title>
+    <style>
+      body { max-width: 44rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui, sans-serif; }
+      li { margin: 0.6rem 0; }
+      canvas { width: 100%; display: block; border-radius: 0.5rem; }
+    </style>
+  </head>
+  <body>
+    <h1>BioQuest – Kiểm duyệt AR</h1>
+    <ul>
+      <li><a href="../../../../?scene=tiny-forest-ar">Luồng AR hiện tại</a></li>
+      <li><a href="./a/">A – Zappar</a></li>
+      <li><a href="./b/">B – WebAR SLAM</a></li>
+      <li><a href="./c/">C – Zappar và nhận diện môi trường</a></li>
+    </ul>
+    <h2>Cảnh đo chung</h2>
+    <p>Xem mô hình và chuyển động trên desktop. Góc nhìn ở đây do bản xem trước điều khiển.</p>
+    <p id="preview-status" role="status">Đang tải mô hình…</p>
+    <div id="preview"></div>
+    <p><button id="record-preview" type="button" hidden>Ghi 6 giây cảnh xem trước</button></p>
+    <p id="preview-clip" role="status"></p>
+    <script type="module" src="./preview.ts"></script>
+  </body>
+</html>

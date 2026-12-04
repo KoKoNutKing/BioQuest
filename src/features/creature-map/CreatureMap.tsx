@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { LadybugPreview } from '../creature-lab/LadybugPreview';
 import { CameraControls } from '../creature-viewer/CameraControls';
 import { Butterfly, Crab } from './CreatureModels';
+import ArMapEntry from '../tiny-forest/ArMapEntry';
 
 const groundColor = '#e5efe2';
 
@@ -29,6 +30,7 @@ export default function CreatureMap({ onBack }: { onBack: () => void }) {
       <button className="back-button" onClick={onBack}>← Về bản đồ</button>
       <p className="location">PoC</p>
       <h1>Bản đồ 3D</h1>
+      <ArMapEntry />
       <div className="viewer-toolbar">
         <p className="instructions">
           Kéo để xoay. Giữ chuột phải rồi kéo hoặc dùng phím mũi tên để dịch camera. Cuộn để thu phóng.

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BioQuest C · Kiểm tra DeepLab</title>
+    <style>
+      body { max-width: 46rem; margin: 1.5rem auto; padding: 0 1rem; font: 1rem/1.55 system-ui, sans-serif; }
+      canvas { display: block; max-width: 100%; height: auto; }
+      pre { white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>Kiểm tra DeepLab bằng ảnh</h1>
+    <p>Chọn ảnh cây, đất hoặc góc phòng để xem vùng mô hình nhận diện. Ảnh được xử lý trên máy.</p>
+    <p><a href="?size=513">Ảnh thử 513 px như bản AR</a> · <a href="?size=193">Ảnh thử 193 px</a></p>
+    <label>Ảnh thử <input id="photo" type="file" accept="image/*"></label>
+    <p>Xanh lá là cây. Cam là mặt đất, lối đi hoặc sàn.</p>
+    <canvas id="result" hidden></canvas>
+    <pre id="details" role="status"></pre>
+    <p><a href="./index.html">Mở bản thử AR C</a></p>
+    <script type="module" src="./probe.ts"></script>
+  </body>
+</html>
