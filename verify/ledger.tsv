@@ -1,0 +1,2 @@
+id	kind	property	covers	covers_hash	command	level	red	status	checked_at	commit	ran_hash
+forest-discovery-idempotent	invariant	A species is recorded at most once per round and repeated saves retain one device entry.	src/features/tiny-forest/forestDiscoveries.ts	2851773ee2b92f3a	node --test --test-name-pattern=idempotent tests/forest-expedition.test.mjs	sampled	verify/red/forest-discovery-idempotent.txt	holds	2026-12-05T12:11:46Z	d01ddb9	2851773ee2b92f3a

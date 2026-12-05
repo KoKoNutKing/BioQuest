@@ -1,20 +1,24 @@
 {
   "creatures": {
-    "ladybug": { "name": "Bọ rùa", "modelPath": "models/ladybug.glb", "habitat": "Trên chiếc lá" },
-    "butterfly": { "name": "Bướm", "modelPath": "models/butterfly.glb", "habitat": "Bên bông hoa" }
+    "ladybug": { "name": "Bọ rùa", "modelPath": "models/ladybug.glb", "habitat": "Trên chiếc lá", "discovery": "Hai cánh cứng che đôi cánh bay bên dưới." },
+    "butterfly": { "name": "Bướm", "modelPath": "models/butterfly.glb", "habitat": "Bên bông hoa", "discovery": "Bướm dùng vòi dài để hút mật hoa." },
+    "snail": { "name": "Ốc sên", "modelPath": "models/snail.glb", "habitat": "Cạnh đá nhỏ", "discovery": "Ốc sên trườn bằng một chân cơ rộng." },
+    "grasshopper": { "name": "Châu chấu", "modelPath": "models/grasshopper.glb", "habitat": "Trong bụi cỏ", "discovery": "Đôi chân sau khỏe giúp châu chấu bật nhảy." },
+    "dragonfly": { "name": "Chuồn chuồn", "modelPath": "models/dragonfly.glb", "habitat": "Trên cành cao", "discovery": "Chuồn chuồn có hai đôi cánh và hai mắt kép lớn." },
+    "crab": { "name": "Cua", "modelPath": "models/crab.glb", "habitat": "Bãi đá ven biển", "discovery": "Đôi chân trước của cua mang càng, giúp kẹp thức ăn và tự vệ." }
   },
   "areas": [
     {
       "id": "tiny-forest",
       "name": "Tiny Forest",
       "description": "Góc vườn nhìn từ tầm côn trùng",
-      "creatures": ["ladybug", "butterfly"]
+      "creatures": ["ladybug", "butterfly", "snail", "grasshopper", "dragonfly"]
     },
     {
       "id": "blue-ocean",
       "name": "Blue Ocean",
-      "description": "Sinh vật thủy sinh",
-      "creatures": []
+      "description": "Khám phá cua ở bãi đá ven biển",
+      "creatures": ["crab"]
     }
   ]
 }

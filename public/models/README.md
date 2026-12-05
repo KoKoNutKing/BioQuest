@@ -1,5 +1,16 @@
 # Mô hình GLB
 
+## Mô hình dựng bằng Three.js
+
+Chạy `node scripts/build-forest-models.mjs` từ gốc repo để xuất lại các mô hình low-poly. Truyền tên như `crab` để chỉ xuất một mô hình. Tiny Forest AR dùng lại GLB của Creature Lab. Mỗi bài trong Lab có ba node thao tác.
+
+| GLB | Các node trong Creature Lab |
+| --- | --- |
+| `snail.glb` | Vỏ `shell`, chân cơ `foot`, xúc tu `tentacles` |
+| `grasshopper.glb` | Râu `antennae`, chân sau `hind_legs`, cánh `wings` |
+| `dragonfly.glb` | Mắt kép `eyes`, hai đôi cánh `wings`, bụng `abdomen` |
+| `crab.glb` | Mai `carapace`, đôi càng `claws`, cụm tám chân bò `walking_legs` |
+
 ## Brief tự dựng bọ rùa và bướm
 
 Dựng trong Blender dựa trên hình dáng của [bọ rùa](../../src/features/creature-lab/LadybugPreview.tsx) và [bướm](../../src/features/creature-map/CreatureModels.tsx) hiện có trong BioQuest. Làm bọ rùa trước để kiểm tra thao tác tháo/lắp, sau đó dùng cùng quy trình cho bướm.

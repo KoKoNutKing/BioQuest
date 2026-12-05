@@ -1,38 +1,46 @@
 # Kiểm duyệt Tiny Forest AR trên Safari iPhone
 
-Mở các đường dẫn sau trên HTTPS của máy đang phục vụ bản kiểm duyệt.
+Kết nối iPhone vào cùng Wi‑Fi với PC rồi mở bản bàn giao bằng Safari.
 
-- Lượt dạo `/expedition/?scene=tiny-forest-ar`
-- Lượt dạo có số đo `/expedition/?scene=tiny-forest-ar&dev=1`
-- Bản đồ `/expedition/`
+- [Mở Tiny Forest AR](https://10.66.33.173:8443/expedition/?scene=tiny-forest-ar) · [QR](./bioquest-tiny-forest-ar-qr.png)
+- [Mở Tiny Forest AR có số đo](https://10.66.33.173:8443/expedition/?scene=tiny-forest-ar&dev=1)
+- [Mở bản đồ](https://10.66.33.173:8443/expedition/)
 
-Dùng cùng Wi-Fi với PC và lấy URL hoặc QR từ máy phục vụ lượt thử. Địa chỉ Wi-Fi và chứng chỉ tin cậy phụ thuộc máy phục vụ. Với CA dùng riêng cho lượt thử, cài chứng chỉ của máy phục vụ rồi bật tin cậy trong **Cài đặt → Cài đặt chung → Giới thiệu → Cài đặt tin cậy chứng nhận**. [Hướng dẫn Apple](https://support.apple.com/en-ie/102390)
+Nếu iPhone chưa tin cậy HTTPS thử nghiệm, cài [CA nội bộ BioQuest](http://10.66.33.173:8780/BioQuest-WiFi-Review-CA.cer) rồi bật tin cậy trong **Cài đặt → Cài đặt chung → Giới thiệu → Cài đặt tin cậy chứng nhận**. Máy chủ dùng chứng chỉ cho IP Wi‑Fi hiện tại, còn hạn đến 12/12/2026. [Hướng dẫn Apple](https://support.apple.com/en-us/102390)
+
+Ngày 05/12/2026, bản dựng trên hotspot `172.20.10.2` tải được trang, SDK và GLB, nhưng dịch vụ giấy phép Onirix trả HTTP 403 trước khi xin quyền camera. Cùng bản dựng và token trên [localhost của PC](http://localhost:5173/?scene=tiny-forest-ar), SDK đi tới bước quét nền khi dùng camera mô phỏng. Để thử SLAM trên iPhone, dùng cùng mạng Wi‑Fi với PC và phục vụ HTTPS ở địa chỉ thuộc dải Onirix hỗ trợ, ví dụ `192.168.*`. [Dải địa chỉ thử nghiệm của Onirix](https://docs.onirix.com/onirix-sdk/web-ar#local-development-and-testing)
+
+Trên IP Wi‑Fi hiện tại `10.66.33.173`, SDK thật đã qua kiểm tra giấy phép và vào bước quét nền trong Chrome với camera mô phỏng. [Kiểm tra riêng camera Safari](https://10.66.33.173:8443/expedition/?mode=camera).
 
 Token Engine SDK thử được đọc từ `.env.local` trên PC khi build. Git bỏ qua tệp này. Quét QR mở thẳng lượt dạo. Bấm **Mở camera**, chọn **Okay!** và cấp quyền khi Safari yêu cầu.
+Đặt `VITE_BIOQUEST_FOREST_TEST_SEED=42` khi build một bản kiểm tra riêng nếu cần lặp lại bố cục. Bản bàn giao dùng seed ngẫu nhiên theo lượt.
 
 ## Lượt dạo và hiệu chỉnh
 
-Quét nhẹ mặt nền phẳng gần chân. Onirix Surface SLAM chốt điểm hit ổn định. Cả khu nền ảo ngang theo hệ tọa độ tracker, hoa, cỏ và sáu điểm gặp hiện cùng một lần. Bọ rùa ở các cụm lá thấp, bướm bay quanh những cụm hoa riêng. Chỉ ghi nhận loài khi ở gần, cá thể nằm trong khung camera đủ lâu và người chơi đã di chuyển khỏi điểm bắt đầu. Thẻ tự tắt và chỉ hiện một lần theo loài trong lượt. Gợi ý có thể mở ở nút **Gợi ý**. Kết thúc chủ động để lưu các loài vào sổ và xem tóm tắt.
+Quét nhẹ mặt nền phẳng gần chân. Một bọ rùa xuất hiện ngay điểm quét. Vùng trung tâm có bảy cá thể bọ rùa và bướm. Khi đi gần rìa, hướng camera xuống phần nền phẳng phía trước. Sáu phần vành đai có hai cá thể mỗi phần, một gần lối vào và một ở sâu hơn. Ốc sên bò quanh đá nhỏ, châu chấu nhảy ngắn bên bụi cỏ và chuồn chuồn bay quanh cỏ cao rồi đậu trên cành. HUD hiện số loài đã gặp, số vùng đã mở và tên vùng vừa mở.
 
-Mỗi lượt có bố cục ngẫu nhiên cố định theo seed. Khi SDK phục hồi pose trong cùng phiên, giữ bố cục và điểm đặt. Khi chọn quét lại, gắn bố cục vào neo mới và giữ các loài đã gặp. Chế độ dev hiện số đợt mất tracking, ngắt và phục hồi pose, cú nhảy pose bị chặn, lý do kết thúc phiên và P95 khoảng cách khung dựng hình. Báo cáo còn ghi số mẫu từ hit test, việc có chốt được nền hay chưa và các khung đủ điều kiện gặp sinh vật. Phục hồi pose vẫn cần đối chiếu với mốc trong video để đánh giá độ trôi thật.
+Khi ở đủ gần, giữ sinh vật trong khung hình khoảng một giây để nhận thẻ kiến thức. Mỗi loài có ba thông tin khoa học được chọn ngẫu nhiên và hiện một lần trong lượt. Chọn **Kết thúc lượt dạo** để đọc lại thẻ và mở nguồn, lưu các loài đã gặp và mở Lab từ kết quả hoặc từ **Sổ khám phá AR** trên bản đồ Tiny Forest.
+
+Mỗi lượt có bố cục cố định theo seed. Các vùng mở dùng chung neo, shader nền và tọa độ. Khi SDK phục hồi pose trong cùng phiên, các cụm sinh cảnh giữ nguyên vị trí đã chọn. Khi chọn quét lại, bố cục và các vùng đã mở gắn vào neo mới. Vị trí so với phòng có thể đổi, các lượt gặp vẫn được giữ. Chế độ `dev=1` hiển thị số vùng mở, diện tích danh nghĩa và thống kê mất dấu sau mỗi phiên camera.
 
 | Tham số trong forestHunt.ts | Giá trị thử |
 | --- | ---: |
-| Số điểm riêng mỗi loài | 3 |
-| Bán kính các điểm gặp | khoảng 1,35 đơn vị tracker |
-| Bán kính nền ảo | khoảng 1,82 đơn vị tracker |
-| Ngưỡng gần theo phương ngang | 1 đơn vị tracker |
+| Bán kính nền ban đầu và tối đa | 1,82 → 4,55 đơn vị tracker |
+| Diện tích nền ban đầu và tối đa theo hình tròn danh nghĩa | π × 1,82² ≈ 10,41 → π × 4,55² ≈ 65,04 đơn vị tracker² |
+| Phần diện tích vành đai | 6 vùng xấp xỉ 9,11 đơn vị tracker² mỗi vùng |
+| Dịch chuyển ngang tối thiểu | 0,30 đơn vị tracker trong cửa sổ tối đa 1.700 ms |
+| Ngưỡng gần theo phương ngang | 1,30 đơn vị tracker |
 | Thời gian nhìn liên tục | 1.000 ms |
 
-Onirix Surface hit test cung cấp điểm đặt. Bản này dùng một khu ngang quanh điểm đó cho phòng tương đối bằng phẳng. Kiểm tra cao độ và tỷ lệ thực trên iPhone, đặc biệt khi chọn nhầm bề mặt cao hoặc nền có bậc. Đặt `VITE_BIOQUEST_FOREST_TEST_SEED=42` trong cấu hình local nếu cần lặp bố cục tương đối. [Tài liệu Engine](https://docs.onirix.com/onirix-sdk/web-ar)
+Với `disableWebXR: true`, hit test của SDK 1.11.1 dùng tia theo hướng IMU trên một mặt phẳng giả định. Sau khi chốt neo, BioQuest dùng ma trận pose của SLAM để kiểm tra dịch chuyển, độ ổn định, chênh cao của camera và giao điểm tia nhìn với mặt phẳng đã chọn. Dữ liệu này chỉ hỗ trợ một bản thử trên nền phẳng do người chơi chọn. Bậc thềm, vật cản và ranh giới mặt đất cần được người chơi quan sát. Khi pose mất ổn định hoặc camera không hướng được về phần nền dự kiến, ứng dụng dừng mở rộng và hướng người chơi trở lại vùng đã mở. [Tài liệu Engine](https://docs.onirix.com/onirix-sdk/web-ar) · [SDK 1.11.1](https://cdn.jsdelivr.net/npm/@onirix/ar-engine-sdk@1.11.1/+esm)
 
 ## Kiểm chứng
 
-- Typecheck, build và 19 bài hồi quy đạt. Các bài tập trung vào bố cục, điểm gặp tách theo loài, thời gian nhìn liên tục, loại pose nhảy và lưu sổ.
-- Desktop WebGL đã dựng nền, cỏ, hoa và sáu sinh vật từ hai GLB thật. HTTPS nội bộ trả trang, hai GLB và mã JS. QR được giải mã và đối chiếu đúng URL.
-- Trên iPhone còn cần xác nhận quyền camera, giấy phép Onirix, nền đúng cao độ, tracking khi quay lại và tốc độ dựng hình.
+- Kiểm thử tự động bao phủ diện tích, bố cục, đi chậm qua rìa vùng, pose gián đoạn, thời gian gặp, thẻ kiến thức, lưu sổ và các node GLB mà Lab dùng.
+- Chrome desktop với luồng pose mô phỏng của bản trước đã mở đủ sáu vùng, chặn cú nhảy lúc phục hồi và giữ lượt gặp qua quét lại.
+- Chưa có số đo Safari iPhone cho bản mở rộng. Cần xác nhận giấy phép trên host, quyền camera và cảm biến, diện tích giữ được, độ trôi và tình huống mất dấu trên thiết bị thật.
 
-Trên iPhone, quét sát chân rồi lùi một bước để nhìn ranh giới nền. Đi tới một cụm, quan sát sinh vật khoảng một giây, lùi ra và gặp cá thể khác cùng loài. Thẻ chỉ nên hiện ở lần gặp đầu. Thử quay khỏi khu rồi trở lại, quét lại nếu cần và kiểm tra sổ khi kết thúc lượt dạo.
+Trên iPhone, mở link có số đo. Đứng tại chỗ và xoay trước khi bước ra rìa. Đi từng hướng, quay về một cụm cũ và đối chiếu với một mốc thật trên nền. Sau đó che camera rồi hướng lại về mốc để thử phục hồi. Nếu phải quét lại, đối chiếu sổ trong lượt và ghi số vùng đã mở ở phiên trước. Nếu mất dấu trước vùng thứ sáu, ghi số vùng, diện tích danh nghĩa được báo và tình huống ngay trước lúc mất dấu. Gặp một loài hai lần để kiểm tra thẻ, rồi mở ba bài mới trong Lab từ kết quả.
 
 ```powershell
 node node_modules/vite/bin/vite.js build --base /expedition/ --outDir node_modules/.cache/bioquest-ar-review/expedition --emptyOutDir

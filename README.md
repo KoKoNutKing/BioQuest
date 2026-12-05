@@ -2,7 +2,7 @@
 
 BioQuest là trò chơi giáo dục cho gian hàng khoa học, giúp học sinh tiểu học và THCS khám phá sinh vật qua mô hình 3D. MVP Core triển khai bọ rùa trước, sau đó nghiệm thu cả bài bọ rùa và bài bướm trong Creature Lab. AR Explorer bắt đầu sau khi cả hai bài đạt nghiệm thu.
 
-Ứng dụng hiện có màn hình chọn khu vực, bản xem trước 3D và nguyên mẫu kéo thả để lắp bọ rùa trong Tiny Forest. Luồng tháo bọ rùa, bài bướm và hai mô hình GLB thuộc phần việc Creature Lab. Blue Ocean dành cho đợt mở rộng khu vực.
+BioQuest có hai khu vực để khám phá. Tiny Forest có năm loài trên bản đồ 3D và trong lượt dạo AR. Khi đi tới rìa cỏ, người chơi mở thêm sinh cảnh. Khi đến gần một loài lần đầu, AR hiện một thông tin khoa học ngẫu nhiên kèm tên nguồn. Blue Ocean mở bài quan sát, tháo và lắp cua trong Creature Lab.
 
 ## Chạy trên máy
 

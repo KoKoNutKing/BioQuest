@@ -5,6 +5,7 @@ import type { Area, Creature } from '../../content/world';
 import { forestStations } from '../../content/tinyForest';
 import { ForestScenery, Leaf, Flower } from './ForestScenery';
 import ArMapEntry from './ArMapEntry';
+import { isSavedDiscovery } from './forestDiscoveries';
 import './tiny-forest.css';
 
 type Props = {
@@ -24,20 +25,20 @@ export default function TinyForest({ area, onSelect, onBack, onEnterAr }: Props)
     const creature = area.creatures.find(({ id }) => id === station.creatureId);
     return creature ? [{ ...station, creature }] : [];
   });
+  const saved = area.creatures.filter(({ id }) => isSavedDiscovery(id));
 
   return (
     <section className="tiny-forest" aria-labelledby="forest-title">
       <button className="back-button" type="button" onClick={onBack}>Về bản đồ khám phá</button>
       <div className="forest-heading">
         <h1 id="forest-title">{area.name}</h1>
-        <p><strong>Nhiệm vụ</strong> · Tìm bọ rùa và bướm.</p>
+        <p><strong>Nhiệm vụ</strong> · Tìm {stations.length} loài ở các sinh cảnh trong rừng.</p>
         <div className="forest-mission-actions">
           <button className="action-button" type="button" onClick={onEnterAr}>Vào rừng AR</button>
           <ArMapEntry shareOnly />
         </div>
-        <p>Theo lối mòn, tìm chiếc lá có vết cắn và bông hoa tím.</p>
       </div>
-      <div className="forest-scene" role="group" aria-label="Cảnh rừng 3D với hai điểm khám phá">
+      <div className="forest-scene" role="group" aria-label={`Cảnh rừng 3D với ${stations.length} điểm khám phá`}>
         <Canvas
           orthographic
           camera={{ position: [0, 7.5, 12], near: 0.1, far: 60 }}
@@ -50,7 +51,7 @@ export default function TinyForest({ area, onSelect, onBack, onEnterAr }: Props)
           <hemisphereLight args={['#fff1cb', '#597a42', 2.3]} />
           <directionalLight position={[-4, 8, 5]} intensity={2.4} />
           <ForestScenery />
-          {stations.map(({ id, creature, position }) => (
+          {stations.map(({ id, creature, position, modelScale }) => (
             <group key={id} position={position} onPointerUp={(event) => {
               event.stopPropagation();
               onSelect(creature);
@@ -59,8 +60,9 @@ export default function TinyForest({ area, onSelect, onBack, onEnterAr }: Props)
                 <circleGeometry args={[1, 16]} />
                 <meshBasicMaterial color="#425c34" transparent opacity={0.19} depthWrite={false} />
               </mesh>
-              {id === 'bitten-leaf' ? <Leaf /> : <Flower />}
-              <group position={[0, 0.43, 0]} scale={id === 'bitten-leaf' ? 0.44 : 0.38}>
+              {id === 'bitten-leaf' && <Leaf />}
+              {id === 'purple-flower' && <Flower />}
+              <group position={[0, modelScale === undefined ? 0.43 : 0, 0]} scale={modelScale ?? (id === 'bitten-leaf' ? 0.44 : 0.38)}>
                 <Suspense fallback={null}><ForestCreature creature={creature} /></Suspense>
               </group>
             </group>
@@ -78,6 +80,22 @@ export default function TinyForest({ area, onSelect, onBack, onEnterAr }: Props)
           </li>
         ))}
       </ul>
+      {saved.length > 0 && (
+        <section aria-labelledby="forest-journal-title">
+          <h2 id="forest-journal-title">Sổ khám phá AR</h2>
+          <ul className="forest-stations">
+            {saved.map((creature) => (
+              <li key={creature.id}>
+                <button className="forest-station" type="button" onClick={() => onSelect(creature)}>
+                  <span className="forest-station-name">{creature.name}</span>
+                  <span>{creature.habitat}</span>
+                  <strong>Mở trong Creature Lab</strong>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </section>
   );
 }

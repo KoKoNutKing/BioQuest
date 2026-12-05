@@ -28,7 +28,8 @@ function initialScreen(): Screen {
     if (params.get('mode') === 'image' || params.has('tracking')) return { name: 'legacy-forest-ar' };
     return { name: 'tiny-forest-ar', area };
   }
-  return scene === tinyForestScene && area ? { name: 'area-map', area } : { name: 'world-map' };
+  const selectedArea = areas.find(({ id, creatures }) => id === scene && creatures.length > 0);
+  return selectedArea ? { name: 'area-map', area: selectedArea } : { name: 'world-map' };
 }
 
 export function App() {

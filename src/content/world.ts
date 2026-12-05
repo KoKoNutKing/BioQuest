@@ -7,6 +7,7 @@ export type Creature = {
   name: string;
   modelPath: string;
   habitat: string;
+  discovery: string;
 };
 
 export type Area = {
@@ -16,12 +17,14 @@ export type Area = {
   creatures: readonly Creature[];
 };
 
-function creatureById(id: string): Creature {
-  if (id !== 'ladybug' && id !== 'butterfly') throw new Error(`Sinh vật chưa được khai báo: ${id}`);
+export function creatureById(id: CreatureId): Creature {
   return { id, ...world.creatures[id] };
 }
 
 export const areas: readonly Area[] = world.areas.map((area) => ({
   ...area,
-  creatures: area.creatures.map(creatureById),
+  creatures: area.creatures.map((id) => {
+    if (!Object.hasOwn(world.creatures, id)) throw new Error(`Sinh vật chưa được khai báo: ${id}`);
+    return creatureById(id as CreatureId);
+  }),
 }));

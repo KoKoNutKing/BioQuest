@@ -16,6 +16,8 @@
   background: #e0efda;
 }
 .forest-measurements { margin-top: 1rem; }
+.forest-discovery-fact { margin: 0.25rem 0; }
+.forest-discovery-fact a { color: #195138; }
 
 .forest-camera-feed { z-index: 1 !important; }
 .forest-camera-render { z-index: 2; }
@@ -41,6 +43,7 @@
 }
 .forest-camera-top h1 { margin: 0; font-size: 1.1rem; }
 .forest-camera-top p { margin: 0.25rem 0 0; font-size: 0.94rem; }
+.forest-camera-top .forest-progress { color: #d6edaa; font-weight: 700; }
 .forest-camera-controls {
   inset: auto 0.75rem max(0.75rem, env(safe-area-inset-bottom)) 0.75rem;
   display: flex;
@@ -58,6 +61,8 @@
   background: #f3f6ed;
 }
 .forest-achievement {
+  display: grid;
+  gap: 0.3rem;
   position: absolute;
   inset: auto 0.75rem calc(max(0.75rem, env(safe-area-inset-bottom)) + 6.5rem);
   width: fit-content;
@@ -69,6 +74,7 @@
   background: #243b25f2;
   color: #f4ffe6;
 }
+.forest-achievement small { color: #d6edaa; }
 .forest-reticle {
   position: absolute;
   inset: 50% auto auto 50%;

@@ -1,4 +1,5 @@
 import type { Area, Creature } from '../../content/world';
+import ArMapEntry from '../tiny-forest/ArMapEntry';
 
 type WorldMapProps = {
   areas: readonly Area[];
@@ -10,6 +11,7 @@ export function WorldMap({ areas, onSelect, onOpenCreatureMap }: WorldMapProps) 
   return (
     <>
       <h1>Bản đồ khám phá</h1>
+      <ArMapEntry shareOnly />
       <ul className="area-list">
         {areas.map((area) => (
           <li key={area.id}>

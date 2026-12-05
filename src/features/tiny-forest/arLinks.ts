@@ -7,15 +7,34 @@ export function sceneUrl(scene: string) {
   return url;
 }
 
-export function tinyForestArUrl() {
-  const configured = import.meta.env.VITE_TINY_FOREST_AR_URL?.trim();
-  if (configured) {
-    try {
-      const url = new URL(configured);
-      if (url.protocol === 'https:') return url;
-    } catch {
-      // Fall back to the local app route when the override is invalid.
-    }
+function expeditionUrl(url: URL) {
+  url.searchParams.set('scene', tinyForestArScene);
+  url.searchParams.delete('mode');
+  url.searchParams.delete('tracking');
+  url.hash = '';
+  return url;
+}
+
+function isLoopback(url: URL) {
+  return /^(?:localhost\.?|.+\.localhost\.?|127\..*|\[::1\])$/i.test(url.hostname);
+}
+
+function phoneUrl(url: URL) {
+  return url.protocol === 'https:' && !isLoopback(url) && !url.username && !url.password ? url : undefined;
+}
+
+function configuredPhoneUrl(value: string | undefined) {
+  try {
+    const url = phoneUrl(new URL(value?.trim() ?? ''));
+    return url && expeditionUrl(url);
+  } catch {
+    return undefined;
   }
-  return sceneUrl(tinyForestArScene);
+}
+
+export function tinyForestLinks(page: string, base: string, hosted?: string, lan?: string) {
+  const current = expeditionUrl(new URL(base, page));
+  const override = configuredPhoneUrl(hosted);
+  const qr = override ?? phoneUrl(current) ?? (isLoopback(current) ? configuredPhoneUrl(lan) : undefined);
+  return { open: override ?? current, qr };
 }

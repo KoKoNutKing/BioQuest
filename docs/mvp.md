@@ -28,7 +28,8 @@ Từ **Xem bản đồ minh họa 3D** trên laptop, quét QR trong popup bằng
 
 ### Chuẩn bị bản thử
 
-- Chạy `npm run build`. URL mặc định lấy từ địa chỉ HTTPS của bản đồ. Khi dùng trigger hoặc phục vụ bản đồ ở host khác, đặt `VITE_TINY_FOREST_AR_URL` thành URL HTTPS của bản thử hoặc URL phát hành đã kiểm tra trước khi build. QR và nút mở AR cùng lấy URL này.
+- Chọn **QR mở AR trên iPhone** ngay trên Bản đồ khám phá. QR mặc định lấy địa chỉ HTTPS và đường dẫn gốc của bản đang host.
+- Nếu mở bản đồ bằng `localhost` trên PC, đặt `VITE_TINY_FOREST_LAN_URL` trong `.env.local` thành địa chỉ HTTPS của bản thử trên mạng nội bộ. Nếu chủ động tách host bản đồ và host AR, đặt `VITE_TINY_FOREST_AR_URL` thành địa chỉ HTTPS của bản AR trước khi build.
 - Nếu dùng ZapWorks Hosting, build với base tương đối (`npm run build -- --base=./` truyền tham số vào Vite), tải nội dung `dist` lên dự án Universal AR và dùng trigger **Redirect URL** nhắm tới **WebAR**. Xác nhận URL cuối thực sự mở `?scene=tiny-forest-ar`, kể cả sau màn trung gian của Safari.
 - Với bản thử nội bộ, dùng IP LAN thuộc phạm vi Zappar miễn đăng ký và HTTPS có chứng chỉ được iPhone demo tin cậy. Tài liệu Zappar liệt kê miễn đăng ký tên miền ngrok dạng `*.ngrok.io`. Xác minh hostname thực tế trước khi chọn ngrok. Nếu tự host bản phát hành, kiểm tra quyền self-host và đăng ký đúng hostname. [Hosting](https://docs.zap.works/universal-ar/general/hosting/) · [Licensing](https://docs.zap.works/universal-ar/general/licensing/)
 - Từ URL dự kiến đưa vào QR, kiểm tra trang mở mới trong Safari, JavaScript, worker, WASM (`application/wasm`) và `models/ladybug.glb` tải được. Kiểm tra QR mở lại được trên laptop và nút **Khám phá bản 3D** dẫn tới Tiny Forest.

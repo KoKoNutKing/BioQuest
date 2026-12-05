@@ -4,6 +4,20 @@ import { Matrix4, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Quaterni
 import { updateButterflyFlight } from '../src/features/tiny-forest/butterflyFlight.ts';
 import { AnchorTracking, EstimatedFloor, FloorLock, raycastLadybug, readRigidPose, selectFloor } from '../src/features/tiny-forest/floorTracking.ts';
 import { WalkProgress } from '../src/features/tiny-forest/walkProgress.ts';
+import { tinyForestLinks } from '../src/features/tiny-forest/arLinks.ts';
+
+test('the AR QR follows the hosted HTTPS base path and uses the LAN address from localhost', () => {
+  const lan = 'https://192.168.1.20:8443/expedition/';
+  const hosted = tinyForestLinks('https://bioquest.example/game/?scene=blue-ocean', '/game/', undefined, lan);
+  assert.equal(hosted.qr?.href, 'https://bioquest.example/game/?scene=tiny-forest-ar');
+  const local = tinyForestLinks('http://localhost:5173/', '/', undefined, lan);
+  assert.equal(local.qr?.href, lan + '?scene=tiny-forest-ar');
+  assert.equal(local.open.href, 'http://localhost:5173/?scene=tiny-forest-ar');
+  assert.equal(tinyForestLinks('http://192.168.1.20:5173/', '/', undefined, lan).qr, undefined);
+  assert.equal(tinyForestLinks('http://localhost:5173/', '/', 'https://[::1]:5173/').qr, undefined);
+  assert.equal(tinyForestLinks(lan, '/expedition/', 'https://other.example/ar/?mode=camera#test').qr?.href,
+    'https://other.example/ar/?scene=tiny-forest-ar');
+});
 
 const camera = new PerspectiveCamera(60, 0.8, 0.01, 100);
 camera.position.set(0, 1.5, 0);

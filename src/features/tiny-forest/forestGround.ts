@@ -1,23 +1,30 @@
 import { Color, ConeGeometry, Group, IcosahedronGeometry, InstancedMesh, Mesh, MeshStandardMaterial,
   Object3D, PlaneGeometry, ShaderMaterial } from 'three';
-import { createForestRandom, forestHuntConfig } from './forestHunt';
+import { createForestRandom, forestHuntConfig, forestSectorAngle, forestSectorCount } from './forestHunt';
 
 export function addForestGround(root: Group, seed: number) {
   const radius = forestHuntConfig.floorRadius;
-  const ground = new Mesh(new PlaneGeometry(radius * 2.2, radius * 2.2), new ShaderMaterial({
+  const maxRadius = forestHuntConfig.maxFloorRadius;
+  const opened = new Float32Array(forestSectorCount);
+  const ground = new Mesh(new PlaneGeometry(maxRadius * 2.2, maxRadius * 2.2), new ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { uRadius: { value: radius }, uTwist: { value: (seed % 317) / 47 } },
+    uniforms: {
+      uRadius: { value: radius }, uMaxRadius: { value: maxRadius }, uOpened: { value: opened },
+      uTwist: { value: (seed % 317) / 47 },
+    },
     vertexShader: `
       varying vec2 vGround;
       void main() {
-        vGround = position.xy;
+        vGround = vec2(position.x, -position.y);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
     fragmentShader: `
       varying vec2 vGround;
       uniform float uRadius;
+      uniform float uMaxRadius;
+      uniform float uOpened[${forestSectorCount}];
       uniform float uTwist;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p) {
@@ -28,9 +35,25 @@ export function addForestGround(root: Group, seed: number) {
       }
       void main() {
         vec2 p = vGround / uRadius;
-        float angle = atan(p.y, p.x);
-        float edge = length(p) + 0.035 * sin(angle * 5.0 + uTwist) + 0.026 * sin(angle * 9.0);
-        float alpha = 1.0 - smoothstep(0.79, 1.01, edge);
+        float angle = atan(p.y, p.x + 0.00001);
+        float turn = radians(360.0);
+        float sectorAngle = turn / float(${forestSectorCount});
+        float ripple = 0.035 * sin(angle * 5.0 + uTwist) + 0.026 * sin(angle * 9.0);
+        float radius = length(vGround);
+        float outer = uMaxRadius * (1.0 - ripple) - radius;
+        float clearance = outer;
+        // Measure distance to the closed wedges in the same coordinate system as the grass.
+        for (int i = 0; i < ${forestSectorCount}; i++) {
+          if (uOpened[i] < 0.5) {
+            float middle = (float(i) + 0.5) * sectorAngle;
+            float delta = abs(mod(angle - middle + 0.5 * turn, turn) - 0.5 * turn);
+            float edge = delta - 0.5 * sectorAngle;
+            clearance = min(clearance, radius * sin(clamp(edge, -1.57, 1.57)));
+          }
+        }
+        float inner = uRadius * (1.0 - ripple) - radius;
+        // One union and one noise field keep adjacent regions free of overlap seams.
+        float alpha = smoothstep(0.0, 0.22 * uRadius, max(inner, clearance));
         if (alpha < 0.01) discard;
         float patches = noise(vGround * 3.5 + uTwist);
         float trail = 1.0 - smoothstep(0.10, 0.44, abs(p.x - 0.21 * sin(p.y * 3.0)));
@@ -45,13 +68,25 @@ export function addForestGround(root: Group, seed: number) {
   ground.renderOrder = -1;
   root.add(ground);
 
-  const random = createForestRandom(seed ^ 0x3f7a9371);
+  root.add(createGrass(seed, -1));
+  return (sector: number) => {
+    if (opened[sector]) return;
+    opened[sector] = 1;
+    root.add(createGrass(seed, sector));
+  };
+}
+
+function createGrass(seed: number, sector: number) {
+  const { floorRadius, maxFloorRadius } = forestHuntConfig;
+  const random = createForestRandom(seed ^ Math.imul(sector + 2, 0x3f7a9371));
+  const count = sector < 0 ? 48 : 24;
   const grass = new InstancedMesh(new ConeGeometry(0.028, 0.19, 4),
-    new MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), 144);
+    new MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), count * 3);
   const blade = new Object3D();
-  for (let i = 0; i < 48; i += 1) {
-    const angle = random() * 2 * Math.PI;
-    const distance = radius * (0.27 + random() * 0.62);
+  for (let i = 0; i < count; i += 1) {
+    const angle = sector < 0 ? random() * 2 * Math.PI : (sector + 0.11 + random() * 0.78) * forestSectorAngle;
+    const distance = sector < 0 ? floorRadius * (0.27 + random() * 0.62)
+      : floorRadius + random() * (maxFloorRadius * 0.94 - floorRadius);
     const x = Math.cos(angle) * distance;
     const z = Math.sin(angle) * distance;
     for (let j = 0; j < 3; j += 1) {
@@ -64,7 +99,7 @@ export function addForestGround(root: Group, seed: number) {
       grass.setColorAt(i * 3 + j, new Color().setHSL(0.24 + random() * 0.11, 0.5, 0.21 + random() * 0.26));
     }
   }
-  root.add(grass);
+  return grass;
 }
 
 export function addForestFlowers(root: Group, color: number) {

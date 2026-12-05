@@ -1,0 +1,4 @@
+ts	id	event	commit	hash	note	result
+2026-12-05T12:11:46Z	forest-discovery-idempotent	add	d01ddb9	2851773ee2b92f3a	A species is recorded at most once per round and repeated saves retain one device entry.	unchecked
+2026-12-05T12:11:46Z	forest-discovery-idempotent	run	d01ddb9	2851773ee2b92f3a	exit 0, 0.4 s	holds
+2026-12-05T12:11:52Z	forest-discovery-idempotent	mutate	d01ddb9	2851773ee2b92f3a	killed 8, survived 0, invalid 0. 8 planted of 12 possible, seed 1. Report in verify/mutation/forest-discovery-idempotent.txt	killed 8 of 8

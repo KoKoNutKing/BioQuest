@@ -4,8 +4,8 @@ import {
 } from 'three';
 import type { CreatureId } from '../../content/world';
 import { readRigidPose } from './floorTracking';
-import { type createHunt, type Find, forestHuntConfig, ForestEncounter, ForestPose,
-  maxEncounterPoseAgeMs, maxPoseGapMs } from './forestHunt';
+import { type createHunt, type Find, forestHuntConfig, ForestEncounter, ForestExpansion, ForestPose,
+  maxEncounterPoseAgeMs, maxPoseGapMs, openedForestArea } from './forestHunt';
 import { createHuntScene } from './huntScene';
 import { SurfaceTrial, type Point } from './prototype/b/surface-trial';
 
@@ -13,6 +13,7 @@ const sdkSource = 'https://cdn.jsdelivr.net/npm/@onirix/ar-engine-sdk@1.11.1/+es
 const startupTimeoutMs = 20_000;
 const frameTimeoutMs = 4_000;
 const motionDialogId = 'ox-permissions-dialog';
+const up = new Vector3(0, 1, 0);
 
 type EngineEvent = string | number;
 
@@ -49,7 +50,13 @@ export function loadOnirix() {
 
 export type SurfacePhase = 'opening' | 'motion' | 'scanning' | 'acquiring' | 'tracking' | 'recovering';
 export type SurfaceError = 'permission' | 'sensors' | 'license' | 'domain' | 'interrupted' | 'startup' | 'unavailable';
-type Callbacks = { phase: (phase: SurfacePhase) => void; encounter: (species: CreatureId) => void; error: (error: SurfaceError) => void };
+type Callbacks = {
+  phase: (phase: SurfacePhase) => void;
+  encounter: (species: CreatureId) => void;
+  regionOpened: (sector: number) => void;
+  floorView: (needed: boolean) => void;
+  error: (error: SurfaceError) => void;
+};
 
 function reportError(error: unknown): SurfaceError {
   const details = error as { name?: string; oxError?: unknown } | null;
@@ -66,9 +73,10 @@ function reportError(error: unknown): SurfaceError {
 }
 
 export class OnirixSurface {
-  static open(constructor: SDK, token: string, layout: ReturnType<typeof createHunt>, found: ReadonlySet<CreatureId>, callbacks: Callbacks) {
+  static open(constructor: SDK, token: string, layout: ReturnType<typeof createHunt>, found: ReadonlySet<CreatureId>,
+    opened: Set<number>, callbacks: Callbacks) {
     if (owner) return undefined;
-    const session = new OnirixSurface(layout, found, callbacks);
+    const session = new OnirixSurface(layout, found, opened, callbacks);
     owner = session;
     session.initializing = session.initialize(constructor, token).catch((error: unknown) => {
       session.fail(reportError(error));
@@ -82,11 +90,13 @@ export class OnirixSurface {
   private readonly pose = new Matrix4();
   private readonly position = new Vector3();
   private readonly projected = new Vector3();
-  private readonly initialPosition = new Vector3();
+  private readonly localPosition = new Vector3();
+  private readonly localForward = new Vector3();
   private readonly openedAt = performance.now();
   private readonly trackingPose = new ForestPose();
   private readonly encounter = new ForestEncounter();
   private readonly experience: ReturnType<typeof createHuntScene>;
+  private readonly expansion: ForestExpansion;
   private renderer?: WebGLRenderer;
   private engine?: Engine;
   private initializing?: Promise<void>;
@@ -102,14 +112,14 @@ export class OnirixSurface {
   private scanStarted?: number;
   private anchorAt?: number;
   private lastPoseAt?: number;
-  private rejectedLatestPose = false;
+  private lastWalkAt?: number;
+  private needsFloorView = false;
   private floorHits = 0;
   private maxObservedPoseGap = 0;
   private eligibleEncounterFrames = 0;
   private poseReady = false;
   private oriented = false;
   private started = false;
-  private mayEncounter = false;
   private trackingLosses = 0;
   private readonly renderIntervals = new Uint32Array(251);
   private video?: HTMLVideoElement;
@@ -121,8 +131,10 @@ export class OnirixSurface {
   private readonly dialogObserver = new MutationObserver(() => this.checkMotionDialog());
   private cancelMotion?: () => void;
 
-  private constructor(layout: ReturnType<typeof createHunt>, private readonly found: ReadonlySet<CreatureId>, private readonly callbacks: Callbacks) {
-    this.experience = createHuntScene(layout);
+  private constructor(layout: ReturnType<typeof createHunt>, private readonly found: ReadonlySet<CreatureId>,
+    opened: Set<number>, private readonly callbacks: Callbacks) {
+    this.expansion = new ForestExpansion(opened);
+    this.experience = createHuntScene(layout, opened);
     this.experience.root.visible = false;
     this.scene.add(this.experience.root);
     this.camera.matrixAutoUpdate = false;
@@ -172,8 +184,7 @@ export class OnirixSurface {
       if (this.closed || !this.started) return;
       if (!(Array.isArray(value) || ArrayBuffer.isView(value)) ||
         !readRigidPose(value as ArrayLike<number>, this.pose)) {
-        this.rejectedLatestPose = true;
-        this.encounter.reset();
+        this.pauseTracking();
         return;
       }
       const now = performance.now();
@@ -184,7 +195,6 @@ export class OnirixSurface {
         if (gap > maxPoseGapMs) this.pauseTracking();
       }
       this.lastPoseAt = now;
-      this.rejectedLatestPose = false;
       this.surface.pose(now);
       // The native SLAM adapter inverts its view matrix before emitting OnPose.
       // This is camera-to-tracker, so translation is already in tracker space.
@@ -248,12 +258,12 @@ export class OnirixSurface {
       const point = this.position;
       if (!this.oriented) {
         this.oriented = true;
-        this.initialPosition.copy(point);
         const anchor = this.experience.root.position;
         this.experience.root.rotation.y = Math.atan2(point.x - anchor.x, point.z - anchor.z);
       }
       this.camera.matrix.copy(this.pose);
       this.camera.matrixWorldNeedsUpdate = true;
+      this.expandFromPose(now);
       if (this.lastTrackedFrame !== undefined) {
         const interval = now - this.lastTrackedFrame;
         this.flightSeconds += Math.min(50, interval) / 1000;
@@ -270,10 +280,34 @@ export class OnirixSurface {
     if (species) this.callbacks.encounter(species);
   }
 
+  private expandFromPose(now: number) {
+    const sampledAt = this.lastPoseAt;
+    if (sampledAt === undefined || sampledAt === this.lastWalkAt || now - sampledAt > maxEncounterPoseAgeMs) return;
+    if (this.lastWalkAt !== undefined && sampledAt - this.lastWalkAt > maxEncounterPoseAgeMs) this.expansion.pause();
+    this.lastWalkAt = sampledAt;
+    const root = this.experience.root;
+    const point = root.worldToLocal(this.localPosition.copy(this.position));
+    const ray = this.localForward.set(0, 0, -1).transformDirection(this.pose);
+    const vertical = ray.y;
+    ray.applyAxisAngle(up, -root.rotation.y);
+    const distance = vertical < -0.12 && point.y > 0 ? -point.y / vertical : 0;
+    const hit = distance ? { x: point.x + ray.x * distance, z: point.z + ray.z * distance } : undefined;
+    const horizontal = Math.hypot(ray.x, ray.z);
+    const direction = horizontal > 0.12 ? { x: ray.x / horizontal, z: ray.z / horizontal } : { x: 0, z: 0 };
+    const sector = this.expansion.sample(point, direction, hit, sampledAt);
+    if (sector !== undefined) {
+      this.experience.openSector(sector);
+      this.callbacks.regionOpened(sector);
+    }
+    if (this.needsFloorView !== this.expansion.needsFloorView) {
+      this.needsFloorView = this.expansion.needsFloorView;
+      this.callbacks.floorView(this.needsFloorView);
+    }
+  }
+
   private visibleEncounter(now: number) {
     const camera = this.position;
-    const fresh = !this.rejectedLatestPose && this.lastPoseAt !== undefined && now - this.lastPoseAt <= maxEncounterPoseAgeMs;
-    this.mayEncounter ||= Math.hypot(camera.x - this.initialPosition.x, camera.z - this.initialPosition.z) >= 0.35;
+    const fresh = this.lastPoseAt !== undefined && now - this.lastPoseAt <= maxEncounterPoseAgeMs;
     let target: Find | undefined;
     let closestToCenter = Infinity;
     for (const [creature, find] of this.experience.targets) {
@@ -285,7 +319,7 @@ export class OnirixSurface {
       const edge = Math.max(Math.abs(point.x), Math.abs(point.y));
       if (edge > 1 || Math.abs(point.z) > 1) continue;
       this.firstVisible ??= now;
-      if (!fresh || !this.mayEncounter || this.found.has(find.species) || distance > forestHuntConfig.approachDistance) continue;
+      if (!fresh || this.found.has(find.species) || distance > forestHuntConfig.approachDistance) continue;
       if (edge < closestToCenter) {
         closestToCenter = edge;
         target = find;
@@ -296,6 +330,7 @@ export class OnirixSurface {
 
   private hideTracking() {
     this.encounter.reset();
+    this.expansion.pause();
     this.experience.root.visible = false;
     this.lastTrackedFrame = undefined;
     this.renderer?.clear();
@@ -343,6 +378,8 @@ export class OnirixSurface {
       poseResumptions: this.surface.poseResumptions,
       trackingLosses: this.trackingLosses,
       poseJumps: this.trackingPose.jumps,
+      openedSectors: this.expansion.opened.size,
+      openedArea: openedForestArea(this.expansion.opened.size),
       frameP95Ms: frameCount > 0 ? p95 : undefined,
     };
   }

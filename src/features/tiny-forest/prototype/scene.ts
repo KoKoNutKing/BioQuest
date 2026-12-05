@@ -1,11 +1,12 @@
 import { Box3, CircleGeometry, Group, Mesh, MeshStandardMaterial, Object3D, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { creatureById, type CreatureId } from '../../../content/world';
 import { updateButterflyFlight } from '../butterflyFlight';
 
 const loader = new GLTFLoader();
 
-export function loadCreature(name: 'ladybug' | 'butterfly', width: number, target: Group) {
-  return loader.loadAsync(`${import.meta.env.BASE_URL}models/${name}.glb`).then(({ scene }) => {
+export function loadCreature(name: CreatureId, width: number, target: Group) {
+  return loader.loadAsync(import.meta.env.BASE_URL + creatureById(name).modelPath).then(({ scene }) => {
     const bounds = new Box3().setFromObject(scene, true);
     const size = bounds.getSize(new Vector3());
     const center = bounds.getCenter(new Vector3());
