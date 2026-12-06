@@ -56,7 +56,7 @@ export type SurfacePhase = 'opening' | 'motion' | 'scanning' | 'acquiring' | 'tr
 export type ForestTrackingMode = 'walk' | 'panorama';
 export type CreatureScreenPoint = { x: number; y: number };
 export type SurfaceError = 'permission' | 'sensors' | 'license' | 'domain' | 'interrupted' | 'startup' | 'unavailable';
-type Callbacks = {
+export type SurfaceCallbacks = {
   phase: (phase: SurfacePhase) => void;
   encounter: (species: CreatureId) => void;
   regionOpened: (sector: number) => void;
@@ -83,7 +83,7 @@ function reportError(error: unknown): SurfaceError {
 
 export class OnirixSurface {
   static open(constructor: SDK, token: string, layout: ReturnType<typeof createHunt>, found: ReadonlySet<CreatureId>,
-    opened: Set<number>, mode: ForestTrackingMode, callbacks: Callbacks) {
+    opened: Set<number>, mode: ForestTrackingMode, callbacks: SurfaceCallbacks) {
     if (owner) return undefined;
     const session = new OnirixSurface(layout, found, opened, mode === 'panorama', callbacks);
     owner = session;
@@ -146,7 +146,7 @@ export class OnirixSurface {
   private cancelMotion?: () => void;
 
   private constructor(layout: ReturnType<typeof createHunt>, private readonly found: ReadonlySet<CreatureId>,
-    opened: Set<number>, private readonly panorama: boolean, private readonly callbacks: Callbacks) {
+    opened: Set<number>, private readonly panorama: boolean, private readonly callbacks: SurfaceCallbacks) {
     this.expansion = new ForestExpansion(opened);
     this.experience = createHuntScene(layout, panorama ? new Set<number>() : opened);
     this.experience.root.visible = false;

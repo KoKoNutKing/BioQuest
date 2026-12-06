@@ -3,10 +3,12 @@ import type { Area, Creature, CreatureId } from '../../content/world';
 import { pickCreatureFact, type CreatureFact } from '../../content/creatureFacts';
 import { isSavedDiscovery, recordForestFind, saveDiscovery } from './forestDiscoveries';
 import { createHunt, createPanorama, type ForestDirection, forestSectorCount } from './forestHunt';
-import { type CreatureScreenPoint, type ForestTrackingMode, loadOnirix, OnirixSurface, type SurfaceError, type SurfacePhase } from './onirixSurface';
+import { BrowserForestSurface } from './browserForestSurface';
+import { type CreatureScreenPoint, type ForestTrackingMode, loadOnirix, OnirixSurface, type SurfaceCallbacks, type SurfaceError, type SurfacePhase } from './onirixSurface';
 import './forest-expedition.css';
 
 const configuredToken = import.meta.env.VITE_BIOQUEST_ONIRIX_TOKEN?.trim() ?? '';
+const browserCamera = !configuredToken;
 const seedSetting = import.meta.env.VITE_BIOQUEST_FOREST_TEST_SEED?.trim();
 const testSeed = seedSetting && /^\d{1,10}$/.test(seedSetting) ? Number(seedSetting) >>> 0 : undefined;
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
@@ -59,7 +61,7 @@ export default function ForestExpedition({ area, onBack, onSelect }: Props) {
   const [seed, setSeed] = useState(() => testSeed ?? randomSeed());
   const panorama = mode === 'panorama';
   const layout = useMemo(() => panorama ? createPanorama(seed) : createHunt(seed), [panorama, seed]);
-  const active = useRef<OnirixSurface>(null);
+  const active = useRef<OnirixSurface | BrowserForestSurface>(null);
   const discoveries = useRef(new Set<CreatureId>());
   const opened = useRef(new Set<number>());
   const mounted = useRef(false);
@@ -103,7 +105,7 @@ export default function ForestExpedition({ area, onBack, onSelect }: Props) {
     setInspectedSpecies(undefined);
     setProblem(message);
     if (!session) return;
-    const sample = session.metrics();
+    const sample = session instanceof OnirixSurface ? session.metrics() : undefined;
     if (sample && debug) setMetrics((previous) => [...previous, { ...sample, reason }]);
     setClosing(true);
     void session.close().then((released) => {
@@ -125,16 +127,15 @@ export default function ForestExpedition({ area, onBack, onSelect }: Props) {
   function open() {
     if (active.current || closing || sdkLoading) return;
     setProblem('');
-    if (!configuredToken) return;
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       setProblem('Mở trang qua HTTPS được iPhone tin cậy để dùng camera.');
       return;
     }
-    if (!sdk) {
+    if (!browserCamera && !sdk) {
       prepareSdk();
       return;
     }
-    const session = OnirixSurface.open(sdk, configuredToken, layout, discoveries.current, opened.current, mode, {
+    const callbacks: SurfaceCallbacks = {
       phase: (next) => {
         setPhase(next);
         if (next === 'tracking') setRepositioning(false);
@@ -148,9 +149,15 @@ export default function ForestExpedition({ area, onBack, onSelect }: Props) {
         if (species) discover(species, false);
       },
       inspectPosition: positionCreatureCard,
-      error: (reason) => stop(panorama && reason === 'interrupted'
-        ? 'Camera bị gián đoạn. Mở lại để tiếp tục lượt Rừng 360°.' : errors[reason], reason),
-    });
+      error: (reason) => stop(reason === 'interrupted' && (panorama || browserCamera)
+        ? 'Camera bị gián đoạn. Mở lại để tiếp tục.'
+        : browserCamera && reason === 'unavailable'
+          ? 'Chưa mở được camera hoặc mô hình 3D. Thử lại trong Safari.'
+          : errors[reason], reason),
+    };
+    const session = sdk
+      ? OnirixSurface.open(sdk, configuredToken, layout, discoveries.current, opened.current, mode, callbacks)
+      : new BrowserForestSurface(layout, opened.current, mode, callbacks);
     if (!session) {
       setProblem('Phiên camera trước đang đóng. Chờ một chút rồi mở lại.');
       return;
@@ -211,7 +218,9 @@ export default function ForestExpedition({ area, onBack, onSelect }: Props) {
     if (needsFloorView) return 'Hướng máy xuống nền trước mặt.';
   }
 
-  const help = panorama ? 'Xoay tại chỗ. Chạm sinh vật để tìm hiểu.' : 'Đến gần rồi chạm sinh vật để tìm hiểu.';
+  const help = browserCamera
+    ? (panorama ? 'Xoay máy hoặc kéo màn hình. Chạm sinh vật để xem.' : 'Đi chậm hoặc bấm Tiến. Chạm sinh vật để xem.')
+    : (panorama ? 'Xoay tại chỗ. Chạm sinh vật để tìm hiểu.' : 'Đến gần rồi chạm sinh vật để tìm hiểu.');
   const message = phase && cameraHint(phase);
 
   if (phase) return (
@@ -241,6 +250,9 @@ export default function ForestExpedition({ area, onBack, onSelect }: Props) {
           : phase === 'tracking' && announcement && !inspectedCreature && <p className="forest-achievement" role="status">Đã gặp {announcement.name.toLowerCase()}</p>}
         <div className="forest-camera-controls" role="group" aria-label="Điều khiển AR">
           <button type="button" aria-label="Về bản đồ khám phá" onClick={leave}>Bản đồ</button>
+          {browserCamera && !panorama && phase === 'tracking' && <button type="button" onClick={() => {
+            if (active.current instanceof BrowserForestSurface) active.current.advance();
+          }}>Tiến</button>}
           {phase === 'tracking' && <button type="button" aria-expanded={showHint}
             aria-controls={showHint ? 'forest-camera-help' : undefined} onClick={() => setShowHint(!showHint)}>Gợi ý</button>}
           {phase === 'recovering' && panorama && <button type="button" aria-label="Mở lại camera"
@@ -264,16 +276,17 @@ export default function ForestExpedition({ area, onBack, onSelect }: Props) {
         <>
           <fieldset className="forest-mode" disabled={closing || repositioning}>
             <legend>Chế độ khám phá</legend>
-            <label><input type="radio" name="forest-mode" checked={!panorama} onChange={() => setMode('walk')} /> Đi bộ</label>
+            <label><input type="radio" name="forest-mode" checked={!panorama} onChange={() => setMode('walk')} /> Đi bộ AR</label>
             <label><input type="radio" name="forest-mode" checked={panorama} onChange={() => setMode('panorama')} /> Rừng 360°</label>
           </fieldset>
-          <p>{panorama
-            ? 'Đứng tại chỗ, xoay máy để tìm sinh vật.'
+          <p>{browserCamera
+            ? (panorama ? 'Xoay máy hoặc kéo màn hình để tìm sinh vật.'
+              : 'Đi chậm hoặc bấm Tiến để khám phá. Vị trí trong rừng được ước lượng.')
+            : panorama ? 'Đứng tại chỗ, xoay máy để tìm sinh vật.'
             : repositioning
             ? 'Quét nền mới. Tiến độ được giữ.'
             : 'Quét nền phẳng, rồi đi chậm để khám phá.'}</p>
-          {!configuredToken && <p role="status">AR chưa được cấu hình trên máy chủ.</p>}
-          <button type="button" className="action-button" onClick={open} disabled={!configuredToken || closing || sdkLoading}>
+          <button type="button" className="action-button" onClick={open} disabled={closing || sdkLoading}>
             {closing ? 'Đang đóng camera…' : sdkLoading ? 'Đang tải Onirix…'
               : sdk || !configuredToken ? (repositioning ? 'Quét nền ở vị trí mới' : 'Mở camera') : 'Tải lại Onirix'}
           </button>

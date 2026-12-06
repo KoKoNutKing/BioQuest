@@ -3,14 +3,16 @@ import { Euler, MathUtils, Matrix4 } from 'three';
 type DeviceAngles = Pick<DeviceOrientationEvent, 'alpha' | 'beta' | 'gamma'>;
 const deviceToCamera = new Matrix4().makeRotationX(-Math.PI / 2);
 
-export function readZeroDegreePose({ alpha, beta, gamma }: DeviceAngles, screenAngle: number, target: Matrix4) {
+export function readDevicePose({ alpha, beta, gamma }: DeviceAngles, screenAngle: number, target: Matrix4) {
   if (alpha === null || beta === null || gamma === null || ![alpha, beta, gamma, screenAngle].every(Number.isFinite)) return false;
-  if (alpha !== 0 && beta !== 0 && gamma !== 0) return false;
-
-  // Use the same camera axes as Onirix 1.11.1 for samples it skips when a component is zero.
   const radians = MathUtils.degToRad;
   target.makeRotationFromEuler(new Euler(radians(beta), radians(alpha), -radians(gamma), 'YXZ'))
     .multiply(deviceToCamera);
   if (screenAngle !== 0) target.multiply(new Matrix4().makeRotationZ(-radians(screenAngle)));
   return true;
+}
+
+export function readZeroDegreePose(angles: DeviceAngles, screenAngle: number, target: Matrix4) {
+  // Onirix 1.11.1 skips samples with zero degrees on any axis.
+  return (angles.alpha === 0 || angles.beta === 0 || angles.gamma === 0) && readDevicePose(angles, screenAngle, target);
 }

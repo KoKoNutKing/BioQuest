@@ -137,6 +137,86 @@ async function assertCameraHudClearsCenter(page) {
   assert.deepEqual(hud, { clearCenter: true, fits: true, oneRow: true });
 }
 
+test('public browser camera runs both forest modes with no Onirix requests', {
+  skip: process.env.BIOQUEST_TEST_BROWSER_CAMERA !== '1',
+}, async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  page.setDefaultTimeout(15000);
+  try {
+    const onirixRequests = [];
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (url.origin !== new URL(base).origin && url.href.includes('onirix')) onirixRequests.push(url.href);
+    });
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: async (constraints) => {
+          if (constraints.audio !== false || constraints.video.facingMode.ideal !== 'environment') {
+            throw new Error('Expected rear camera without audio');
+          }
+          const reel = document.createElement('canvas');
+          reel.width = 480;
+          reel.height = 640;
+          const context = reel.getContext('2d');
+          context.fillStyle = '#355b68';
+          context.fillRect(0, 0, 480, 640);
+          const stream = reel.captureStream();
+          window.testForestCamera = stream;
+          const timer = setInterval(() => {
+            if (!stream.active) return clearInterval(timer);
+            context.fillRect(0, 0, 480, 640);
+          }, 32);
+          return stream;
+        },
+      });
+    });
+    await page.goto(new URL('?scene=tiny-forest-ar', base).href);
+    await page.getByRole('button', { name: 'Mở camera', exact: true }).click();
+    await page.getByRole('heading', { name: 'Đi bộ AR' }).waitFor();
+    const canvas = page.locator('.forest-browser-canvas');
+    const advance = page.getByRole('button', { name: 'Tiến', exact: true });
+    await advance.waitFor();
+    await assertCameraHudClearsCenter(page);
+    // The trailhead ladybug is centered on the initial heading.
+    await page.touchscreen.tap(195, 628);
+    await page.locator('.forest-creature-card').getByText('Bọ rùa', { exact: true }).waitFor();
+    await page.evaluate(() => {
+      for (const alpha of [0, 180]) {
+        dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha, beta: 70, gamma: 0 }));
+      }
+    });
+    await page.locator('.forest-creature-card').waitFor({ state: 'hidden' });
+    await page.evaluate(() => {
+      dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 70, gamma: 0 }));
+      dispatchEvent(new DeviceMotionEvent('devicemotion', { acceleration: { x: 0, y: 3, z: 0 } }));
+    });
+    for (let step = 0; step < 5; step++) await advance.click();
+    await page.getByText(/1\/6 vùng mở/).waitFor();
+    await page.getByRole('button', { name: 'Kết thúc lượt dạo', exact: true }).click();
+    await page.getByText(/Đã gặp 1\/5 loài/).waitFor();
+    await page.waitForFunction(() => !window.testForestCamera.active);
+    assert.equal(await canvas.count(), 0);
+    await page.getByRole('button', { name: 'Chơi lại' }).click();
+    await page.getByRole('radio', { name: 'Rừng 360°' }).check();
+    await page.getByRole('button', { name: 'Mở camera', exact: true }).click();
+    await page.getByRole('heading', { name: 'Rừng 360°' }).waitFor();
+    await page.getByRole('button', { name: 'Gợi ý', exact: true }).waitFor();
+    assert.equal(await advance.count(), 0);
+    await assertCameraHudClearsCenter(page);
+    await page.evaluate(() => {
+      for (const alpha of [0, 90, 180, 270, 359, 0]) {
+        dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha, beta: 65, gamma: 0 }));
+      }
+    });
+    assert.equal(await canvas.isVisible(), true);
+    await page.getByRole('button', { name: 'Về bản đồ khám phá' }).click();
+    await page.waitForFunction(() => !window.testForestCamera.active);
+    assert.deepEqual(onirixRequests, []);
+  } finally {
+    await page.close();
+  }
+});
+
 test('camera denial returns to Tiny Forest 3D through the world map', async () => {
   const page = await browser.newPage();
   page.setDefaultTimeout(10000);
