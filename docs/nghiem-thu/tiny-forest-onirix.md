@@ -17,11 +17,19 @@ Token Engine SDK thử được đọc từ `.env.local` trên PC khi build. Git
 
 ## Lượt dạo và hiệu chỉnh
 
-Quét nhẹ mặt nền phẳng gần chân. Một bọ rùa xuất hiện ngay điểm quét. Vùng trung tâm có bảy cá thể bọ rùa và bướm. Khi đi gần rìa, hướng camera xuống phần nền phẳng phía trước. Sáu phần vành đai có hai cá thể mỗi phần, một gần lối vào và một ở sâu hơn. Ốc sên bò quanh đá nhỏ, châu chấu nhảy ngắn bên bụi cỏ và chuồn chuồn bay quanh cỏ cao rồi đậu trên cành. HUD hiện số loài đã gặp, số vùng đã mở và tên vùng vừa mở.
+### Rừng 360°
 
-Khi ở đủ gần, giữ sinh vật trong khung hình khoảng một giây để nhận thẻ kiến thức. Mỗi loài có ba thông tin khoa học được chọn ngẫu nhiên và hiện một lần trong lượt. Chọn **Kết thúc lượt dạo** để đọc lại thẻ và mở nguồn, lưu các loài đã gặp và mở Lab từ kết quả hoặc từ **Sổ khám phá AR** trên bản đồ Tiny Forest.
+Mở Tiny Forest AR, chọn **Rừng 360°** rồi **Mở camera**. Đứng tại chỗ, giữ máy hơi hướng xuống và xoay nhìn quanh. Onirix dùng cảm biến xoay để điều khiển một camera ảo cố định ở tâm. Mười sáu cụm sinh cảnh bao quanh tâm, có đủ năm loài. Giữ sinh vật gần giữa màn hình để nhận thẻ kiến thức. Chế độ **Đi bộ** vẫn quét nền, chốt neo và mở vùng theo di chuyển.
 
-Mỗi lượt có bố cục cố định theo seed. Các vùng mở dùng chung neo, shader nền và tọa độ. Khi SDK phục hồi pose trong cùng phiên, các cụm sinh cảnh giữ nguyên vị trí đã chọn. Khi chọn quét lại, bố cục và các vùng đã mở gắn vào neo mới. Vị trí so với phòng có thể đổi, các lượt gặp vẫn được giữ. Chế độ `dev=1` hiển thị số vùng mở, diện tích danh nghĩa và thống kê mất dấu sau mỗi phiên camera.
+Trên iPhone demo, thử từ bốn hướng cách nhau khoảng 90°, rồi quay về hướng ban đầu. Ghi xem rừng có hiện ở mỗi hướng, sinh vật có giữ vị trí khi quay về và thông báo có hiện đúng một lần mỗi loài. Thử xoay nhanh một lượt, ghi nếu mất tín hiệu, cảnh ẩn bao lâu và có tự trở lại khi giữ máy yên. Chọn **Xong** và đối chiếu kết quả với sổ khám phá. E2E trên Edge mô phỏng góc xoay và kiểm khung hình WebGL. Quyền cảm biến và độ ổn định trên Safari cần kiểm riêng trên iPhone thật.
+
+### Đi bộ theo neo nền
+
+Quét nhẹ mặt nền phẳng gần chân. Một bọ rùa xuất hiện ngay điểm quét. Vùng trung tâm có bảy cá thể bọ rùa và bướm. Khi đi gần rìa, hướng camera xuống phần nền phẳng phía trước. Sáu phần vành đai có hai cá thể mỗi phần, một gần lối vào và một ở sâu hơn. Ốc sên bò quanh đá nhỏ, châu chấu nhảy ngắn bên bụi cỏ và chuồn chuồn bay quanh cỏ cao rồi đậu trên cành. Dải trên cùng hiện số loài đã gặp và số vùng đã mở.
+
+Ở cả hai chế độ, chạm vào sinh vật để mở thẻ kiến thức nhỏ ngay cạnh nó. Thẻ đi theo sinh vật khi đổi góc nhìn. Chạm vào nền, chạm lại sinh vật hoặc nhìn ra ngoài khung để đóng thẻ. Bạn cũng có thể khám phá bằng cách giữ sinh vật trong khung khoảng một giây. Chọn **Xong** để lưu các loài đã gặp và đọc lại thẻ kèm nguồn. Có thể mở Lab từ kết quả hoặc từ **Sổ khám phá AR** trên bản đồ Tiny Forest.
+
+Mỗi lượt có bố cục cố định theo seed. Các vùng mở dùng chung neo, shader nền và tọa độ. Khi camera còn theo dõi được vị trí và hướng ra ngoài rừng, khung hướng dẫn chỉ cách quay về. Khi mất dấu, quay chậm về mốc nền ban đầu và giữ máy yên. Nếu SDK tìm lại pose trong cùng phiên, các cụm sinh cảnh hiện lại tại neo cũ. Nếu cần đổi neo, chọn **Đặt lại vị trí rừng**, sau đó **Quét nền ở vị trí mới**. Vị trí so với phòng thay đổi, bố cục, vùng đã mở và lượt gặp vẫn được giữ. Chế độ `dev=1` hiển thị số vùng mở, diện tích danh nghĩa và thống kê mất dấu sau mỗi phiên camera.
 
 | Tham số trong forestHunt.ts | Giá trị thử |
 | --- | ---: |

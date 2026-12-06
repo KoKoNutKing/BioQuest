@@ -31,6 +31,6 @@ Terminal 2 chạy các bài kiểm tra:
 node --test tests/bioquest-browser.smoke.mjs
 ```
 
-Kỳ vọng 5/5 đạt. Bộ test chặn URL SDK và trả về bản mô phỏng cho hai bài kiểm tra camera. Dừng máy chủ Vite sau khi chạy. Dùng bản phát hành qua HTTPS và cấu hình thật khi nghiệm thu trên iPhone.
+Kỳ vọng 10/10 đạt. Bộ test mô phỏng SDK để kiểm tra camera, lớp phủ, phục hồi neo, Rừng 360°, góc cảm biến 0° và thẻ kiến thức khi chạm sinh vật. Dừng máy chủ Vite sau khi chạy. Dùng bản phát hành qua HTTPS và cấu hình thật khi nghiệm thu trên iPhone.
 
 Để lưu ảnh nghiệm thu Creature Lab, đặt `BIOQUEST_LAB_EVIDENCE` thành đường dẫn thư mục lưu ảnh trước khi chạy bộ test.

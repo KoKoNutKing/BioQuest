@@ -1,12 +1,78 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { Matrix4, Vector3 } from 'three';
 import { isSavedDiscovery, recordForestFind, saveDiscovery } from '../src/features/tiny-forest/forestDiscoveries.ts';
-import { createHunt, forestHuntConfig, ForestEncounter, ForestExpansion, ForestPose,
+import { createHunt, createPanorama, forestDirection, forestHuntConfig, ForestEncounter, ForestExpansion, ForestPose,
   forestSector, forestSectorAngle, forestSectorCount, openedForestArea } from '../src/features/tiny-forest/forestHunt.ts';
 import { lessons } from '../src/features/creature-lab/lessons.ts';
 import { readFileSync } from 'node:fs';
 import { SurfaceTrial } from '../src/features/tiny-forest/prototype/b/surface-trial.ts';
 import { pickCreatureFact } from '../src/content/creatureFacts.ts';
+import { readZeroDegreePose } from '../src/features/tiny-forest/panoramaOrientation.ts';
+
+test('forest guidance distinguishes turning away from unreliable or already visible views', () => {
+  const anchor = { x: 0, z: 0 };
+  const point = { x: 0, z: 1 };
+  assert.equal(forestDirection(anchor, point, { x: 0, z: -1 }), undefined);
+  assert.equal(forestDirection(anchor, point, { x: 1, z: 0 }), 'left');
+  assert.equal(forestDirection(anchor, point, { x: -1, z: 0 }), 'right');
+  assert.equal(forestDirection(anchor, point, { x: 0, z: 1 }), 'back');
+  assert.equal(forestDirection(anchor, point, { x: 0.01, z: 0.01 }), undefined);
+  assert.equal(forestDirection(anchor, { x: 0, z: 0.1 }, { x: 0, z: 1 }), undefined);
+});
+
+test('the panorama distributes all forest species in a complete, repeatable 360° ring', () => {
+  const layout = createPanorama(42);
+  assert.deepEqual(createPanorama(42), layout);
+  assert.equal(layout.clusters.length, 16);
+  assert.deepEqual(new Set(layout.clusters.map(({ finds }) => finds[0].species)),
+    new Set(['ladybug', 'butterfly', 'snail', 'grasshopper', 'dragonfly']));
+  const angles = layout.clusters.map(({ x, z }) => Math.atan2(x, -z)).sort((a, b) => a - b);
+  for (const [index, angle] of angles.entries()) {
+    const next = angles[index + 1] ?? angles[0] + 2 * Math.PI;
+    assert.ok(Math.abs(next - angle - Math.PI / 8) < 1e-9);
+  }
+});
+
+test('zero-degree sensor fallback uses camera axes and leaves other samples to Onirix', () => {
+  const pose = new Matrix4();
+  const samples = [
+    { alpha: 0, beta: 65, gamma: 10 },
+    { alpha: 45, beta: 0, gamma: -10 },
+    { alpha: 45, beta: 65, gamma: 0 },
+    { alpha: 0, beta: 0, gamma: 0 },
+  ];
+  for (const sample of samples) {
+    assert.equal(readZeroDegreePose(sample, 0, pose), true);
+    assert.ok(Math.abs(pose.determinant() - 1) < 1e-12);
+  }
+  const upright = { alpha: 90, beta: 90, gamma: 0 };
+  assert.equal(readZeroDegreePose(upright, 0, pose), true);
+  assert.ok(new Vector3(1, 0, 0).transformDirection(pose).distanceTo(new Vector3(0, 0, -1)) < 1e-12);
+  assert.equal(readZeroDegreePose(upright, 90, pose), true);
+  assert.ok(new Vector3(1, 0, 0).transformDirection(pose).distanceTo(new Vector3(0, -1, 0)) < 1e-12);
+  const oneDegree = Math.PI / 180;
+  assert.equal(readZeroDegreePose(upright, 1, pose), true);
+  assert.ok(new Vector3(1, 0, 0).transformDirection(pose)
+    .distanceTo(new Vector3(0, -Math.sin(oneDegree), -Math.cos(oneDegree))) < 1e-12);
+  assert.equal(readZeroDegreePose({ alpha: 0, beta: 90, gamma: 30 }, 0, pose), true);
+  assert.ok(new Vector3(1, 0, 0).transformDirection(pose)
+    .distanceTo(new Vector3(Math.sqrt(3) / 2, 0, -0.5)) < 1e-12);
+  assert.equal(readZeroDegreePose({ alpha: 90, beta: 0, gamma: 0 }, 0, pose), true);
+  assert.ok(new Vector3(0, 0, -1).transformDirection(pose).distanceTo(new Vector3(0, -1, 0)) < 1e-12);
+  const lastPose = pose.clone();
+  for (const sample of [
+    { alpha: null, beta: 65, gamma: 0 },
+    { alpha: 0, beta: null, gamma: 10 },
+    { alpha: 45, beta: 65, gamma: null },
+    { alpha: NaN, beta: 65, gamma: 0 },
+    { alpha: 0, beta: Infinity, gamma: -10 },
+    { alpha: 45, beta: 0, gamma: NaN },
+    { alpha: 45, beta: 65, gamma: -10 },
+  ]) assert.equal(readZeroDegreePose(sample, 0, pose), false);
+  assert.equal(readZeroDegreePose(upright, Infinity, pose), false);
+  assert.deepEqual(pose.elements, lastPose.elements);
+});
 
 test('each forest species draws from three distinct facts with readable HTTPS sources', () => {
   for (const species of ['ladybug', 'butterfly', 'snail', 'grasshopper', 'dragonfly']) {

@@ -37,3 +37,13 @@ Chạy lại từ màn hình Bản đồ khám phá của bản cục bộ bằn
 | AC04 · Lắp lại | Đạt. Thả ngoài khớp giữ 0/3. Lắp lần lượt đạt 3/3. | Đạt. Thả cánh sang đích đối diện giữ 0/3. Lắp đúng đạt 3/3. |
 
 Kết quả **8/8 tiêu chí trên PC kiểm thử**. Bài cua và hai bài AR mô phỏng cũng đạt. Tổng 5/5 bài trình duyệt. Kết quả này áp dụng cho PC hiện tại. Nếu máy gian hàng khác, cần chạy lại AC01–AC04 trên máy đó. Safari iPhone vẫn chờ thiết bị và bản HTTPS được phê duyệt.
+
+## Hồi quy Rừng 360° ngày 2026-12-06
+
+Onirix 1.11.1 bỏ qua mẫu hướng nếu một trong ba góc bằng 0°. Trước sửa, bài E2E dừng ở màn hình mở camera dù nhận liên tục mẫu `gamma = 0`. Sau sửa, Rừng 360° đọc các mẫu 0° bị bỏ qua theo cùng hệ trục camera. Mẫu thiếu góc vẫn bị loại. Tám kịch bản Edge đều đạt, gồm bốn hướng của vòng 360°, tự phục hồi và nhánh Đi bộ.
+
+100x bắt 9/12 lỗi cấy trên bản sao với test tăng cường. Hai trường hợp còn lại chỉ sửa khai báo kiểu TypeScript và trường hợp còn lại thay điều kiện dư vì kiểm tra giá trị hữu hạn đã loại `null`. [Báo cáo mutation](../../verify/mutation/panorama-zero-orientation.txt).
+
+## Hồi quy lớp phủ AR trên màn hình dọc
+
+Ảnh iPhone cho thấy lớp rừng kết thúc ở một đường thẳng trước mép phải. Onirix đặt video và canvas cùng kích thước và độ lệch để cả hai phủ kín màn hình. CSS của ứng dụng giới hạn chiều rộng canvas nhưng giữ độ lệch ngang từ SDK. Bài tái hiện với khung 390 × 700 đo mép phải canvas ở 322,5 px trong khi video kéo tới 457,5 px. Bản sửa bỏ giới hạn chiều rộng riêng của canvas. Bài E2E đối chiếu bốn mép video và canvas ở cả màn hình dọc lẫn ngang, đồng thời kiểm các nút vẫn nằm trong vùng hiển thị.

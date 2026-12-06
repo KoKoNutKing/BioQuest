@@ -2,21 +2,25 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Area, Creature, CreatureId } from '../../content/world';
 import { pickCreatureFact, type CreatureFact } from '../../content/creatureFacts';
 import { isSavedDiscovery, recordForestFind, saveDiscovery } from './forestDiscoveries';
-import { createHunt, forestSectorCount } from './forestHunt';
-import { loadOnirix, OnirixSurface, type SurfaceError, type SurfacePhase } from './onirixSurface';
+import { createHunt, createPanorama, type ForestDirection, forestSectorCount } from './forestHunt';
+import { type CreatureScreenPoint, type ForestTrackingMode, loadOnirix, OnirixSurface, type SurfaceError, type SurfacePhase } from './onirixSurface';
 import './forest-expedition.css';
 
 const configuredToken = import.meta.env.VITE_BIOQUEST_ONIRIX_TOKEN?.trim() ?? '';
 const seedSetting = import.meta.env.VITE_BIOQUEST_FOREST_TEST_SEED?.trim();
 const testSeed = seedSetting && /^\d{1,10}$/.test(seedSetting) ? Number(seedSetting) >>> 0 : undefined;
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
-const hints: Record<SurfacePhase, string> = {
-  opening: 'Đang mở camera sau và tải sinh vật…',
-  motion: 'Chọn Okay! trong hộp thoại Onirix, rồi cho phép Safari truy cập chuyển động.',
-  scanning: 'Hướng dấu ngắm xuống mặt đất gần chân. Lia nhẹ trên nền có chi tiết.',
-  acquiring: 'Đã tìm thấy nền. Giữ máy ổn định để khu rừng xuất hiện.',
-  tracking: 'Đi chậm về phía rìa cỏ, hướng máy xuống nền trước mặt. Đến gần sinh vật và giữ nó trong khung hình.',
-  recovering: 'Tạm mất dấu. Hướng máy về vùng vừa quét để tìm lại khu rừng.',
+const hints: Record<Exclude<SurfacePhase, 'tracking'>, string> = {
+  opening: 'Đang mở camera…',
+  motion: 'Chọn Okay! rồi cho phép chuyển động.',
+  scanning: 'Hướng máy xuống nền gần chân.',
+  acquiring: 'Đã thấy nền. Giữ máy yên.',
+  recovering: 'Mất dấu. Quay về mốc nền cũ.',
+};
+const returnHints: Record<ForestDirection, string> = {
+  left: '← Quay trái để tìm rừng.',
+  right: 'Quay phải để tìm rừng. →',
+  back: 'Quay máy chậm về phía sau.',
 };
 const errors: Record<SurfaceError, string> = {
   permission: 'Safari chưa cấp quyền camera hoặc thiết bị thiếu camera sau. Kiểm tra quyền Camera rồi thử lại.',
@@ -31,7 +35,7 @@ const errors: Record<SurfaceError, string> = {
 type Props = { area: Area; onBack: () => void; onSelect: (creature: Creature) => void };
 type Metrics = NonNullable<ReturnType<OnirixSurface['metrics']>> & { reason: string };
 type Discovery = { species: CreatureId; fact?: CreatureFact };
-const factDisplayMs = 6000;
+const achievementDisplayMs = 2500;
 
 export default function ForestExpedition({ area, onBack, onSelect }: Props) {
   const [sdk, setSdk] = useState<Awaited<ReturnType<typeof loadOnirix>>>();
@@ -40,23 +44,30 @@ export default function ForestExpedition({ area, onBack, onSelect }: Props) {
   const [problem, setProblem] = useState('');
   const [closing, setClosing] = useState(false);
   const [finds, setFinds] = useState<Discovery[]>([]);
+  const [inspectedSpecies, setInspectedSpecies] = useState<CreatureId>();
   const [metrics, setMetrics] = useState<Metrics[]>([]);
   const [storageIssue, setStorageIssue] = useState(false);
   const [showHint, setShowHint] = useState(false);
+  const [returnDirection, setReturnDirection] = useState<ForestDirection>();
+  const [repositioning, setRepositioning] = useState(false);
   const [needsFloorView, setNeedsFloorView] = useState(false);
   const [slowScan, setSlowScan] = useState(false);
   const [announcements, setAnnouncements] = useState<CreatureId[]>([]);
   const [finished, setFinished] = useState(false);
-  const [latestRegion, setLatestRegion] = useState<number>();
+  const [openedCount, setOpenedCount] = useState(0);
+  const [mode, setMode] = useState<ForestTrackingMode>('walk');
   const [seed, setSeed] = useState(() => testSeed ?? randomSeed());
-  const layout = useMemo(() => createHunt(seed), [seed]);
+  const panorama = mode === 'panorama';
+  const layout = useMemo(() => panorama ? createPanorama(seed) : createHunt(seed), [panorama, seed]);
   const active = useRef<OnirixSurface>(null);
   const discoveries = useRef(new Set<CreatureId>());
   const opened = useRef(new Set<number>());
   const mounted = useRef(false);
+  const creatureOverlay = useRef<HTMLDivElement>(null);
   const debug = import.meta.env.DEV || new URLSearchParams(window.location.search).get('dev') === '1';
   const announcement = area.creatures.find(({ id }) => id === announcements[0]);
-  const announcedFact = finds.find(({ species }) => species === announcements[0])?.fact;
+  const inspectedCreature = area.creatures.find(({ id }) => id === inspectedSpecies);
+  const inspectedFact = finds.find(({ species }) => species === inspectedSpecies)?.fact;
 
   useEffect(() => {
     mounted.current = true;
@@ -70,7 +81,7 @@ export default function ForestExpedition({ area, onBack, onSelect }: Props) {
 
   useEffect(() => {
     if (!announcement) return;
-    const timeout = window.setTimeout(() => setAnnouncements((items) => items.slice(1)), factDisplayMs);
+    const timeout = window.setTimeout(() => setAnnouncements((items) => items.slice(1)), achievementDisplayMs);
     return () => window.clearTimeout(timeout);
   }, [announcement]);
 
@@ -85,9 +96,11 @@ export default function ForestExpedition({ area, onBack, onSelect }: Props) {
     active.current = null;
     setPhase(undefined);
     setShowHint(false);
+    setReturnDirection(undefined);
     setNeedsFloorView(false);
     setSlowScan(false);
     setAnnouncements([]);
+    setInspectedSpecies(undefined);
     setProblem(message);
     if (!session) return;
     const sample = session.metrics();
@@ -121,12 +134,22 @@ export default function ForestExpedition({ area, onBack, onSelect }: Props) {
       prepareSdk();
       return;
     }
-    const session = OnirixSurface.open(sdk, configuredToken, layout, discoveries.current, opened.current, {
-      phase: setPhase,
+    const session = OnirixSurface.open(sdk, configuredToken, layout, discoveries.current, opened.current, mode, {
+      phase: (next) => {
+        setPhase(next);
+        if (next === 'tracking') setRepositioning(false);
+      },
       encounter: discover,
-      regionOpened: setLatestRegion,
+      regionOpened: () => setOpenedCount(opened.current.size),
       floorView: setNeedsFloorView,
-      error: (reason) => stop(errors[reason], reason),
+      direction: setReturnDirection,
+      inspect: (species) => {
+        setInspectedSpecies(species);
+        if (species) discover(species, false);
+      },
+      inspectPosition: positionCreatureCard,
+      error: (reason) => stop(panorama && reason === 'interrupted'
+        ? 'Camera bị gián đoạn. Mở lại để tiếp tục lượt Rừng 360°.' : errors[reason], reason),
     });
     if (!session) {
       setProblem('Phiên camera trước đang đóng. Chờ một chút rồi mở lại.');
@@ -136,11 +159,19 @@ export default function ForestExpedition({ area, onBack, onSelect }: Props) {
     setPhase('opening');
   }
 
-  function discover(species: CreatureId) {
+  function positionCreatureCard({ x, y }: CreatureScreenPoint) {
+    const overlay = creatureOverlay.current;
+    if (!overlay) return;
+    overlay.style.setProperty('--creature-x', `${Math.round(x)}px`);
+    overlay.style.setProperty('--creature-y', `${Math.round(y)}px`);
+    overlay.classList.toggle('forest-creature-overlay-below', y < 144);
+  }
+
+  function discover(species: CreatureId, announce = true) {
     if (!recordForestFind(discoveries.current, species)) return;
     const fact = pickCreatureFact(species);
     setFinds((previous) => [...previous, { species, fact }]);
-    setAnnouncements((previous) => [...previous, species]);
+    if (announce) setAnnouncements((previous) => [...previous, species]);
   }
 
   function finish() {
@@ -159,59 +190,92 @@ export default function ForestExpedition({ area, onBack, onSelect }: Props) {
     setSeed(newSeed);
     setFinished(false);
     setFinds([]);
-    setLatestRegion(undefined);
+    setOpenedCount(0);
+    setRepositioning(false);
     setMetrics([]);
     setStorageIssue(false);
     setAnnouncements([]);
     setProblem('');
   }
 
-  const returnButton = <button type="button" className="back-button" onClick={() => { stop(); onBack(); }}>Về bản đồ khám phá</button>;
+  function leave() {
+    stop();
+    onBack();
+  }
+
+  function cameraHint(current: SurfacePhase) {
+    if (current === 'recovering' && panorama) return 'Mất tín hiệu xoay. Giữ máy yên.';
+    if (current === 'scanning' && slowScan) return 'Thử lia máy qua nền có họa tiết.';
+    if (current !== 'tracking') return hints[current];
+    if (returnDirection) return returnHints[returnDirection];
+    if (needsFloorView) return 'Hướng máy xuống nền trước mặt.';
+  }
+
+  const help = panorama ? 'Xoay tại chỗ. Chạm sinh vật để tìm hiểu.' : 'Đến gần rồi chạm sinh vật để tìm hiểu.';
+  const message = phase && cameraHint(phase);
 
   if (phase) return (
     <section className="forest-camera" aria-label="Tiny Forest AR">
       {phase === 'scanning' && <span className="forest-reticle" aria-hidden="true" />}
-      <div className="forest-camera-top">
-        <h1>Tiny Forest AR</h1>
-        <p>{phase === 'scanning' && slowScan
-          ? 'Chưa chốt được nền. Thử hướng vào đường ron hoặc vùng có họa tiết, rồi giữ dấu ngắm ở đó một lát.'
-          : phase === 'tracking' && needsFloorView
-            ? 'Hướng camera về phần nền phẳng ngay trước mặt. Nếu đã qua rìa, quay lại phần cỏ đã mở.'
-            : hints[phase]}</p>
-        {(phase === 'tracking' || phase === 'recovering') && <p role="status" className="forest-progress">
-          {finds.length}/{area.creatures.length} loài · {opened.current.size}/{forestSectorCount} vùng mở
-          {latestRegion !== undefined && ` · Vùng mới nhất: ${layout.sectors[latestRegion].name}`}
-        </p>}
+      <div ref={creatureOverlay} className="forest-creature-overlay" hidden={!inspectedCreature}>
+        {inspectedCreature && <>
+          <span className="forest-creature-marker" aria-hidden="true" />
+          <div className="forest-creature-card" role="status">
+            <strong>{inspectedCreature.name}</strong>
+            <p>{inspectedFact?.text ?? inspectedCreature.discovery}</p>
+          </div>
+        </>}
       </div>
-      {announcement && (
-        <div className="forest-achievement" role="status">
-          <strong>Đã khám phá {announcement.name.toLowerCase()}!</strong>
-          <span>{announcedFact?.text ?? announcement.discovery}</span>
-          {announcedFact && <small>{announcedFact.source.name}</small>}
+      <div className="forest-camera-top">
+        <div className="forest-camera-summary">
+          <h1>{panorama ? 'Rừng 360°' : 'Đi bộ AR'}</h1>
+          {(phase === 'tracking' || phase === 'recovering') && <p role="status" className="forest-progress">
+            {finds.length}/{area.creatures.length} loài
+            {!panorama && ` · ${openedCount}/${forestSectorCount} vùng mở`}
+          </p>}
         </div>
-      )}
-      <div className="forest-camera-controls">
-        {returnButton}
-        {phase === 'tracking' && showHint && <p className="forest-hint">Tìm bọ rùa trên lá, bướm gần hoa, ốc sên cạnh đá, châu chấu trong bụi cỏ và chuồn chuồn trên cành cao.</p>}
-        {phase === 'tracking' && <button className="back-button" aria-expanded={showHint} onClick={() => setShowHint(!showHint)}>Gợi ý</button>}
-        {phase === 'recovering' && <button className="back-button" onClick={() => stop(
-          'Quét lại để tiếp tục. Vị trí sinh vật có thể đổi, các khám phá trong lượt vẫn được giữ.', 'Quét lại sau khi mất tracking',
-        )}>Quét lại</button>}
-        <button className="back-button" onClick={finish}>Kết thúc lượt dạo</button>
+        {message && <p className="forest-camera-message" role="status">{message}</p>}
+      </div>
+      <div className="forest-camera-bottom">
+        {phase === 'tracking' && showHint ? <p id="forest-camera-help" className="forest-hint">{help}</p>
+          : phase === 'tracking' && announcement && !inspectedCreature && <p className="forest-achievement" role="status">Đã gặp {announcement.name.toLowerCase()}</p>}
+        <div className="forest-camera-controls" role="group" aria-label="Điều khiển AR">
+          <button type="button" aria-label="Về bản đồ khám phá" onClick={leave}>Bản đồ</button>
+          {phase === 'tracking' && <button type="button" aria-expanded={showHint}
+            aria-controls={showHint ? 'forest-camera-help' : undefined} onClick={() => setShowHint(!showHint)}>Gợi ý</button>}
+          {phase === 'recovering' && panorama && <button type="button" aria-label="Mở lại camera"
+            onClick={() => stop('', 'Mở lại camera 360°')}>Mở lại</button>}
+          {phase === 'recovering' && !panorama && <button type="button" aria-label="Đặt lại vị trí rừng" onClick={() => {
+            setRepositioning(true);
+            stop('', 'Đặt lại vị trí sau khi mất dấu');
+          }}>Đặt lại</button>}
+          <button type="button" className="forest-camera-done" aria-label="Kết thúc lượt dạo" onClick={finish}>Xong</button>
+        </div>
       </div>
     </section>
   );
 
   return (
     <section className="forest-expedition" aria-labelledby="expedition-title">
-      {returnButton}
+      <button type="button" className="back-button" aria-label="Về bản đồ khám phá" onClick={leave}>← Bản đồ</button>
       <h1 id="expedition-title">{finished ? 'Kết quả lượt dạo' : 'Tiny Forest AR'}</h1>
-      {finished ? <p role="status">Đã gặp {finds.length}/{area.creatures.length} loài và mở {opened.current.size}/{forestSectorCount} vùng.</p> : (
+      {finished ? <p role="status">Đã gặp {finds.length}/{area.creatures.length} loài
+        {!panorama && ` và mở ${openedCount}/${forestSectorCount} vùng`}.</p> : (
         <>
-          <p>Quét một khoảng nền phẳng, thoáng và có họa tiết. Tìm sinh vật đầu tiên ở điểm quét, rồi đi ra các rìa cỏ để mở đường tới bãi đá, bãi cỏ cao và lối ven ao.</p>
-          {!configuredToken && <p role="status">Bản thử chưa cấu hình token Onirix Engine SDK trên máy phục vụ.</p>}
+          <fieldset className="forest-mode" disabled={closing || repositioning}>
+            <legend>Chế độ khám phá</legend>
+            <label><input type="radio" name="forest-mode" checked={!panorama} onChange={() => setMode('walk')} /> Đi bộ</label>
+            <label><input type="radio" name="forest-mode" checked={panorama} onChange={() => setMode('panorama')} /> Rừng 360°</label>
+          </fieldset>
+          <p>{panorama
+            ? 'Đứng tại chỗ, xoay máy để tìm sinh vật.'
+            : repositioning
+            ? 'Quét nền mới. Tiến độ được giữ.'
+            : 'Quét nền phẳng, rồi đi chậm để khám phá.'}</p>
+          {!configuredToken && <p role="status">AR chưa được cấu hình trên máy chủ.</p>}
           <button type="button" className="action-button" onClick={open} disabled={!configuredToken || closing || sdkLoading}>
-            {closing ? 'Đang đóng camera…' : sdkLoading ? 'Đang tải Onirix…' : sdk || !configuredToken ? 'Mở camera' : 'Tải lại Onirix'}
+            {closing ? 'Đang đóng camera…' : sdkLoading ? 'Đang tải Onirix…'
+              : sdk || !configuredToken ? (repositioning ? 'Quét nền ở vị trí mới' : 'Mở camera') : 'Tải lại Onirix'}
           </button>
           {finds.length > 0 && <button className="back-button" onClick={finish}>Kết thúc lượt dạo</button>}
         </>
@@ -230,6 +294,7 @@ export default function ForestExpedition({ area, onBack, onSelect }: Props) {
                   <a href={discovery.fact.source.url} target="_blank" rel="noreferrer">{discovery.fact.source.name}</a>
                 </p>
               )}
+              {discovery && !discovery.fact && <p className="forest-discovery-fact">{creature.discovery}</p>}
               {finished && discovery &&
                 <button className="back-button" onClick={() => onSelect(creature)}>Xem {creature.name.toLowerCase()} trong Creature Lab</button>}
             </li>
@@ -245,11 +310,14 @@ export default function ForestExpedition({ area, onBack, onSelect }: Props) {
             <li key={index}>
               {sample.firstVisibleMs === undefined
                 ? 'Sinh vật chưa xuất hiện'
-                : `Mở camera → hiện sinh vật ${sample.firstVisibleMs} ms · quét → hiện ${sample.scanMs} ms`}
-              {' · '}mất tracking {sample.trackingLosses} · mất pose {sample.poseGaps} · pose trở lại {sample.poseResumptions}
-              {' · '}nhảy pose bị chặn {sample.poseJumps}
-              {' · '}mẫu mặt đất {sample.floorHits} · {sample.floorLocked ? 'đã chốt nền' : 'chưa chốt nền'}
-              {' · '}đã mở {sample.openedSectors}/{forestSectorCount} vùng thêm · nền danh nghĩa {sample.openedArea.toFixed(2)} đơn vị tracker²
+                : `Mở camera → hiện sinh vật ${sample.firstVisibleMs} ms`}
+              {sample.scanMs !== undefined && ` · quét → hiện ${sample.scanMs} ms`}
+              {' · '}{sample.panorama ? 'mất tín hiệu xoay' : 'mất tracking'} {sample.trackingLosses}
+              {!sample.panorama && <>
+                {' · '}mất pose {sample.poseGaps} · pose trở lại {sample.poseResumptions} · nhảy pose bị chặn {sample.poseJumps}
+                {' · '}mẫu mặt đất {sample.floorHits} · {sample.floorLocked ? 'đã chốt nền' : 'chưa chốt nền'}
+                {' · '}đã mở {sample.openedSectors}/{forestSectorCount} vùng thêm · nền danh nghĩa {sample.openedArea.toFixed(2)} đơn vị tracker²
+              </>}
               {' · '}khung đủ điều kiện gặp {sample.eligibleEncounterFrames}
               {' · '}khoảng ngắt pose dài nhất {sample.maxPoseGapMs} ms · dừng ở {sample.phase}
               {' · '}{sample.reason}

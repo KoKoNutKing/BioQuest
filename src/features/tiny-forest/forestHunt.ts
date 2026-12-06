@@ -15,6 +15,7 @@ export type Cluster = { x: number; z: number; angle: number; finds: Find[] };
 export type ForestRegion = { name: string; clusters: Cluster[] };
 export type Position = { x: number; y: number; z: number };
 export type Horizontal = Pick<Position, 'x' | 'z'>;
+export type ForestDirection = 'left' | 'right' | 'back';
 export const forestSectorCount = 6;
 export const forestSectorAngle = 2 * Math.PI / forestSectorCount;
 
@@ -24,6 +25,21 @@ function forestBearing({ x, z }: Horizontal) {
 
 export function forestSector(point: Horizontal) {
   return Math.floor(forestBearing(point) / forestSectorAngle);
+}
+
+export function forestDirection(anchor: Horizontal, point: Horizontal, forward: Horizontal): ForestDirection | undefined {
+  const x = anchor.x - point.x;
+  const z = anchor.z - point.z;
+  const distance = Math.hypot(x, z);
+  const horizontal = Math.hypot(forward.x, forward.z);
+  if (distance < 0.45 || horizontal < 0.12) return;
+  const scale = distance * horizontal;
+  const ahead = forward.x * x + forward.z * z;
+  // Give the player a broad forward sector so the hint does not fight normal exploration.
+  if (ahead >= 0.5 * scale) return;
+  const side = forward.x * z - forward.z * x;
+  if (ahead < 0 && Math.abs(side) < 0.25 * scale) return 'back';
+  return side < 0 ? 'left' : 'right';
 }
 
 export function openedForestArea(sectors: number) {
@@ -78,6 +94,24 @@ export function createHunt(seed: number) {
     return { name: habitat.name, clusters: sites };
   });
   return { seed, clusters, sectors, total: clusters.length + sectors.reduce((count, region) => count + region.clusters.length, 0) };
+}
+
+export function createPanorama(seed: number): ReturnType<typeof createHunt> {
+  const random = createForestRandom(seed);
+  const species = ['ladybug', 'butterfly', 'snail', 'grasshopper', 'dragonfly'] as const;
+  const count = 16;
+  const phase = random() * Math.PI * 2;
+  const clusters = Array.from({ length: count }, (_, index): Cluster => {
+    const angle = phase + index * Math.PI * 2 / count;
+    const radius = 1.15 + 0.2 * random();
+    return {
+      x: Math.sin(angle) * radius,
+      z: -Math.cos(angle) * radius,
+      angle: -angle,
+      finds: [{ id: `panorama-${index}`, species: species[index % species.length], offset: random() * 0.18 }],
+    };
+  });
+  return { seed, clusters, sectors: [], total: clusters.length };
 }
 
 type WalkSample = { point: Position; forward: Horizontal; now: number };
